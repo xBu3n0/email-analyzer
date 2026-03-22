@@ -1,4 +1,12 @@
-import { FileText, Github, Linkedin, Mail, Phone } from "lucide-react";
+import {
+  BookText,
+  FileText,
+  Github,
+  Linkedin,
+  Mail,
+  Phone,
+  Rabbit,
+} from "lucide-react";
 
 import { CONTACT_PROTOCOLS, STATIC_ASSETS } from "@/config/app";
 
@@ -8,6 +16,8 @@ export type ContactLinkLabel =
   | "email"
   | "phone"
   | "curriculum";
+
+export type ExploreLinkLabel = "apiDocs" | "akhq";
 
 function readValue(value: string | undefined) {
   const trimmed = value?.trim();
@@ -31,6 +41,28 @@ function toWhatsappLink(value: string | null) {
   return normalized
     ? withProtocol(normalized, CONTACT_PROTOCOLS.whatsapp)
     : null;
+}
+
+function getBrowserLocation() {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  return window.location;
+}
+
+function buildPrefixedUrl(prefix: string, path: string) {
+  const location = getBrowserLocation();
+
+  if (!location) {
+    return null;
+  }
+
+  const hostname = location.hostname.startsWith("web.")
+    ? location.hostname.slice("web.".length)
+    : location.hostname;
+
+  return `${location.protocol}//${prefix}.${hostname}${path}`;
 }
 
 const email = readValue(import.meta.env.VITE_CONTACT_EMAIL);
@@ -67,6 +99,21 @@ export const contactLinks = [
     label: "curriculum" as ContactLinkLabel,
     href: STATIC_ASSETS.curriculum,
     icon: FileText,
+    external: true,
+  },
+].filter((item) => item.href);
+
+export const exploreLinks = [
+  {
+    label: "apiDocs" as ExploreLinkLabel,
+    href: buildPrefixedUrl("api", "/api/docs"),
+    icon: BookText,
+    external: true,
+  },
+  {
+    label: "akhq" as ExploreLinkLabel,
+    href: buildPrefixedUrl("akhq", "/ui"),
+    icon: Rabbit,
     external: true,
   },
 ].filter((item) => item.href);

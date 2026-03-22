@@ -1,7 +1,7 @@
 import { ExternalLink } from "lucide-react";
 
 import { useI18n } from "@/i18n/use-i18n";
-import { contactLinks, publicWebsiteUrl } from "@/site-config";
+import { contactLinks, exploreLinks, publicWebsiteUrl } from "@/site-config";
 
 export function SiteFooter() {
   const { messages } = useI18n();
@@ -28,6 +28,35 @@ export function SiteFooter() {
               {publicWebsiteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
               <ExternalLink className="h-4 w-4" />
             </a>
+
+            <div className="space-y-3 pt-2">
+              <p className="text-sm font-semibold uppercase tracking-wide text-foreground">
+                {messages.shell.footerExploreTitle}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {exploreLinks.map((item) => {
+                  const Icon = item.icon;
+
+                  return (
+                    <a
+                      key={item.label}
+                      className="inline-flex min-w-0 items-center gap-2 px-1 py-0.5 text-sm text-muted-foreground transition hover:text-foreground"
+                      href={item.href!}
+                      rel={item.external ? "noreferrer" : undefined}
+                      target={item.external ? "_blank" : undefined}
+                      title={messages.explore[item.label]}
+                    >
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span className="truncate font-medium text-foreground">
+                        {messages.explore[item.label]}
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           <div className="space-y-3 lg:justify-self-end">

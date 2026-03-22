@@ -10,6 +10,7 @@ const enMessages = {
     footerTitle: "mbueno.xyz",
     footerDescription: "Public access to the application.",
     footerContactTitle: "Contact",
+    footerExploreTitle: "Explore",
   },
   nav: {
     analyzer: "Analyzer",
@@ -21,6 +22,10 @@ const enMessages = {
     email: "Email",
     phone: "WhatsApp",
     curriculum: "Curriculum",
+  },
+  explore: {
+    apiDocs: "API docs",
+    akhq: "AKHQ",
   },
   language: {
     label: "Language",
@@ -185,6 +190,7 @@ export const translations: Record<Locale, Messages> = {
       footerTitle: "mbueno.xyz",
       footerDescription: "Acesso público à aplicação.",
       footerContactTitle: "Contato",
+      footerExploreTitle: "Explorar",
     },
     nav: {
       analyzer: "Analisador",
@@ -196,6 +202,10 @@ export const translations: Record<Locale, Messages> = {
       email: "E-mail",
       phone: "WhatsApp",
       curriculum: "Currículo",
+    },
+    explore: {
+      apiDocs: "Docs da API",
+      akhq: "AKHQ",
     },
     language: {
       label: "Idioma",

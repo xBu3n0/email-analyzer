@@ -1,5 +1,5 @@
-import { ReactNode } from "react";
-import { Layers3 } from "lucide-react";
+import { Fragment, ReactNode } from "react";
+import { ExternalLink, Layers3 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { LanguageToggle } from "@/components/app/language-toggle";
@@ -7,6 +7,7 @@ import { PrimaryIconBadge } from "@/components/page/primary-icon-badge";
 import { SiteFooter } from "@/components/app/site-footer";
 import { ThemeToggle } from "@/components/app/theme-toggle";
 import { useI18n } from "@/i18n/use-i18n";
+import { exploreLinks } from "@/site-config";
 
 interface AppShellProps {
   children: ReactNode;
@@ -33,6 +34,28 @@ export function AppShell({ children }: AppShellProps) {
             </Link>
 
             <div className="flex flex-wrap items-center gap-2 md:justify-end">
+              <div className="flex flex-wrap items-center gap-2">
+                {exploreLinks.map((item, index) => (
+                  <Fragment key={item.label}>
+                    {index > 0 ? (
+                      <span
+                        aria-hidden="true"
+                        className="h-4 w-px bg-border/80"
+                      />
+                    ) : null}
+                    <a
+                      className="inline-flex items-center justify-center gap-2 px-1 py-0.5 text-sm font-medium text-muted-foreground transition hover:text-foreground"
+                      href={item.href!}
+                      rel={item.external ? "noreferrer" : undefined}
+                      target={item.external ? "_blank" : undefined}
+                      title={messages.explore[item.label]}
+                    >
+                      {messages.explore[item.label]}
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </Fragment>
+                ))}
+              </div>
               <div className="inline-flex shrink-0 items-center gap-3">
                 <LanguageToggle />
                 <ThemeToggle />
