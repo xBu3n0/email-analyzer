@@ -1,0 +1,154 @@
+from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.application.errors import EmailRequestPersistenceError
+from app.domain import EmailQueueMessage, QueuedEmailRequest
+from app.infrastructure.persistence.models import EmailRequestRecordModel
+from app.infrastructure.persistence.session import SqlAlchemySessionManager
+
+
+class SqlAlchemyEmailRequestRepository:
+    def __init__(self, *, session_manager: SqlAlchemySessionManager) -> None:
+        self._session_manager = session_manager
+
+    async def save(
+        self,
+        *,
+        message: EmailQueueMessage,
+        queued_request: QueuedEmailRequest,
+    ) -> None:
+        record = EmailRequestRecordModel(
+            request_id=message.request_id.value,
+            email_content=message.email.value,
+            source_type=message.source_type.value,
+            filename=message.filename.value if message.filename else None,
+            character_count=message.character_count.value,
+            topic=queued_request.topic.value,
+            status=queued_request.status.value,
+            received_at=message.received_at,
+        )
+
+        try:
+            async with self._session_manager.session() as session:
+                session.add(record)
+        except SQLAlchemyError as exc:
+            raise EmailRequestPersistenceError(
+                "Failed to persist the queued email request."
+            ) from exc
+
+    async def get_by_request_id(self, request_id: str) -> EmailRequestRecordModel | None:
+        try:
+            async with self._session_manager.session() as session:
+                statement = select(EmailRequestRecordModel).where(
+                    EmailRequestRecordModel.request_id == request_id
+                )
+                return await session.scalar(statement)
+        except SQLAlchemyError as exc:
+            raise EmailRequestPersistenceError(
+                "Failed to load the queued email request."
+            ) from exc
+
+    async def list_history(
+        self,
+        *,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[EmailRequestRecordModel], int]:
+        offset = (page - 1) * page_size
+
+        try:
+            async with self._session_manager.session() as session:
+                items_statement = (
+                    select(EmailRequestRecordModel)
+                    .order_by(
+                        EmailRequestRecordModel.created_at.desc(),
+                        EmailRequestRecordModel.request_id.desc(),
+                    )
+                    .offset(offset)
+                    .limit(page_size)
+                )
+                total_statement = select(func.count()).select_from(EmailRequestRecordModel)
+
+                items = list(await session.scalars(items_statement))
+                total_items = await session.scalar(total_statement)
+                return items, int(total_items or 0)
+        except SQLAlchemyError as exc:
+            raise EmailRequestPersistenceError(
+                "Failed to load the email request history."
+            ) from exc
+
+    async def delete_by_request_id(self, request_id: str) -> bool:
+        try:
+            async with self._session_manager.session() as session:
+                statement = select(EmailRequestRecordModel).where(
+                    EmailRequestRecordModel.request_id == request_id
+                )
+                record = await session.scalar(statement)
+
+                if record is None:
+                    return False
+
+                await session.delete(record)
+                return True
+        except SQLAlchemyError as exc:
+            raise EmailRequestPersistenceError(
+                "Failed to delete the email request history item."
+            ) from exc
+
+    async def apply_processing_result(
+        self,
+        *,
+        request_id: str,
+        processor: str,
+        prediction: bool,
+        content: str | None = None,
+        summary: str | None = None,
+        suggested_response: str | None = None,
+    ) -> EmailRequestRecordModel | None:
+        try:
+            async with self._session_manager.session() as session:
+                statement = select(EmailRequestRecordModel).where(
+                    EmailRequestRecordModel.request_id == request_id
+                )
+                record = await session.scalar(statement)
+
+                if record is None:
+                    return None
+
+                if content is not None:
+                    record.email_content = content
+
+                if processor == "internal":
+                    record.internal_prediction = prediction
+                elif processor == "gpt":
+                    record.gpt_prediction = prediction
+                    record.summary = summary
+                    record.suggested_response = suggested_response
+                else:
+                    raise EmailRequestPersistenceError(
+                        f"Unsupported processor result '{processor}'."
+                    )
+
+                record.status = self._resolve_status(record)
+                return record
+        except SQLAlchemyError as exc:
+            raise EmailRequestPersistenceError(
+                "Failed to update the queued email request."
+            ) from exc
+
+    @staticmethod
+    def _resolve_status(record: EmailRequestRecordModel) -> str:
+        has_internal_result = record.internal_prediction is not None
+        has_gpt_result = (
+            record.gpt_prediction is not None
+            and record.summary is not None
+            and record.suggested_response is not None
+        )
+
+        if has_internal_result and has_gpt_result:
+            return "completed"
+
+        if has_internal_result or has_gpt_result:
+            return "processing"
+
+        return "pending"
