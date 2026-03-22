@@ -5,6 +5,7 @@ from app.domain.value_objects.email import (
     EmailText,
     QueueStatus,
     TopicName,
+    normalize_email_text,
 )
 from app.domain.value_objects.health import AnalysisProvider, ServiceStatus
 
@@ -17,4 +18,5 @@ __all__ = [
     "QueueStatus",
     "ServiceStatus",
     "TopicName",
+    "normalize_email_text",
 ]

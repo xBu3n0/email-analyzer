@@ -8,6 +8,7 @@ from app.domain import (
     InvalidDomainException,
     QueueStatus,
     TopicName,
+    normalize_email_text,
 )
 
 
@@ -65,7 +66,7 @@ def test_string_email_value_objects_reject_empty_values(
         (EmailFilename, " email.txt", "Email filename must be trimmed."),
         (TopicName, " email-productivity.requests", "Topic name must be trimmed."),
         (QueueStatus, " queued", "Queue status must be trimmed."),
-        (EmailText, " hello", "Email text must be trimmed."),
+        (EmailText, " hello", "Email text must be normalized."),
     ],
 )
 def test_string_email_value_objects_reject_untrimmed_values(
@@ -79,6 +80,28 @@ def test_string_email_value_objects_reject_untrimmed_values(
     # Act / Assert
     with pytest.raises(InvalidDomainException, match=expected_message):
         factory(value)
+
+
+def test_normalize_email_text_normalizes_whitespace_and_linebreaks() -> None:
+    # Arrange
+    value = "  Hello,\r\n\r\n\tthis   is   a   test.  \rSecond\tline \r\n\r\n\r\n Regards  "
+
+    # Act
+    normalized_text = normalize_email_text(value)
+
+    # Assert
+    assert normalized_text == "Hello,\n\nthis is a test.\nSecond line\n\nRegards"
+
+
+def test_normalize_email_text_accepts_whitespace_only_input_as_empty_string() -> None:
+    # Arrange
+    value = " \r\n\t  "
+
+    # Act
+    normalized_text = normalize_email_text(value)
+
+    # Assert
+    assert normalized_text == ""
 
 
 def test_character_count_rejects_negative_values() -> None:
