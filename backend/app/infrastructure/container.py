@@ -15,7 +15,6 @@ from app.infrastructure.persistence import (
 )
 from app.infrastructure.realtime import RequestStreamHub
 from app.infrastructure.settings import Settings
-from app.domain.value_objects import AnalysisProvider
 
 
 class AppContainer:
@@ -52,9 +51,7 @@ class AppContainer:
         await self.session_manager.dispose()
 
     def build_get_health_status_use_case(self) -> GetHealthStatusUseCase:
-        return GetHealthStatusUseCase(
-            analysis_provider=AnalysisProvider(self.settings.analysis_provider),
-        )
+        return GetHealthStatusUseCase()
 
     def build_queue_email_request_use_case(self) -> QueueEmailRequestUseCase:
         return QueueEmailRequestUseCase(

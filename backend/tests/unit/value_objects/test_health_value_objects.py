@@ -1,12 +1,11 @@
 import pytest
 
-from app.domain import AnalysisProvider, InvalidDomainException, ServiceStatus
+from app.domain import InvalidDomainException, ServiceStatus
 
 
 @pytest.mark.parametrize(
     ("factory", "raw_value", "expected_value"),
     [
-        (AnalysisProvider, "mock", "mock"),
         (ServiceStatus, "ok", "ok"),
     ],
 )
@@ -28,7 +27,6 @@ def test_health_value_objects_accept_valid_values(
 @pytest.mark.parametrize(
     ("factory", "invalid_value", "expected_message"),
     [
-        (AnalysisProvider, "", "Analysis provider cannot be empty."),
         (ServiceStatus, "", "Service status cannot be empty."),
     ],
 )
@@ -48,7 +46,6 @@ def test_health_value_objects_reject_empty_values(
 @pytest.mark.parametrize(
     ("factory", "invalid_value", "expected_message"),
     [
-        (AnalysisProvider, " mock", "Analysis provider must be trimmed."),
         (ServiceStatus, " ok", "Service status must be trimmed."),
     ],
 )

@@ -7,10 +7,9 @@ from app.domain.value_objects.email import (
     TopicName,
     normalize_email_text,
 )
-from app.domain.value_objects.health import AnalysisProvider, ServiceStatus
+from app.domain.value_objects.health import ServiceStatus
 
 __all__ = [
-    "AnalysisProvider",
     "CharacterCount",
     "EmailFilename",
     "EmailRequestId",
