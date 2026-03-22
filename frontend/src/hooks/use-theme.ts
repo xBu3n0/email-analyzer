@@ -7,7 +7,7 @@ import {
   THEME_CLASS_NAME,
   THEME_SETTINGS,
   THEMES,
-  Theme
+  Theme,
 } from "@/config/app";
 
 const THEME_TRANSITION_CLASS_NAME = "theme-changing";
@@ -47,7 +47,7 @@ function getInitialTheme(): Theme {
     resolveTheme(
       document.documentElement.classList.contains(THEME_CLASS_NAME)
         ? PREFERRED_DARK_THEME
-        : window.localStorage.getItem(APP_STORAGE_KEYS.theme)
+        : window.localStorage.getItem(APP_STORAGE_KEYS.theme),
     ) ?? getPreferredTheme()
   );
 }
@@ -62,6 +62,6 @@ export function useTheme() {
   return {
     theme,
     setTheme,
-    toggleTheme: () => setTheme((current) => THEME_SETTINGS[current].nextTheme)
+    toggleTheme: () => setTheme((current) => THEME_SETTINGS[current].nextTheme),
   };
 }

@@ -8,13 +8,13 @@
       (function () {
         var storageKeys = {
           locale: "email-productivity-locale",
-          theme: "email-productivity-theme"
+          theme: "email-productivity-theme",
         };
         var themes = ["light", "dark"];
         var themeClassName = "dark";
         var themeSettings = {
           light: { backgroundColor: "hsl(42 24% 95%)", colorScheme: "light" },
-          dark: { backgroundColor: "hsl(214 30% 10%)", colorScheme: "dark" }
+          dark: { backgroundColor: "hsl(214 30% 10%)", colorScheme: "dark" },
         };
         var locales = ["en", "pt-BR"];
         var root = document.documentElement;
@@ -24,7 +24,9 @@
           themes.find(function (value) {
             return value === storedTheme;
           }) ||
-          (window.matchMedia("(prefers-color-scheme: dark)").matches ? themes[1] : themes[0]);
+          (window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? themes[1]
+            : themes[0]);
         var locale =
           locales.find(function (value) {
             return value === storedLocale;

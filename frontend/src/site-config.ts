@@ -2,7 +2,12 @@ import { FileText, Github, Linkedin, Mail, Phone } from "lucide-react";
 
 import { CONTACT_PROTOCOLS, STATIC_ASSETS } from "@/config/app";
 
-export type ContactLinkLabel = "github" | "linkedin" | "email" | "phone" | "curriculum";
+export type ContactLinkLabel =
+  | "github"
+  | "linkedin"
+  | "email"
+  | "phone"
+  | "curriculum";
 
 function readValue(value: string | undefined) {
   const trimmed = value?.trim();
@@ -10,7 +15,11 @@ function readValue(value: string | undefined) {
 }
 
 function withProtocol(value: string | null, protocol: string) {
-  return value ? (value.startsWith(protocol) ? value : `${protocol}${value}`) : null;
+  return value
+    ? value.startsWith(protocol)
+      ? value
+      : `${protocol}${value}`
+    : null;
 }
 
 function toWhatsappLink(value: string | null) {
@@ -19,7 +28,9 @@ function toWhatsappLink(value: string | null) {
   }
 
   const normalized = value.replace(/\D/g, "");
-  return normalized ? withProtocol(normalized, CONTACT_PROTOCOLS.whatsapp) : null;
+  return normalized
+    ? withProtocol(normalized, CONTACT_PROTOCOLS.whatsapp)
+    : null;
 }
 
 const email = readValue(import.meta.env.VITE_CONTACT_EMAIL);
@@ -30,30 +41,30 @@ export const contactLinks = [
     label: "github" as ContactLinkLabel,
     href: readValue(import.meta.env.VITE_GITHUB_URL),
     icon: Github,
-    external: true
+    external: true,
   },
   {
     label: "linkedin" as ContactLinkLabel,
     href: readValue(import.meta.env.VITE_LINKEDIN_URL),
     icon: Linkedin,
-    external: true
+    external: true,
   },
   {
     label: "email" as ContactLinkLabel,
     href: withProtocol(email, CONTACT_PROTOCOLS.email),
     icon: Mail,
-    external: false
+    external: false,
   },
   {
     label: "phone" as ContactLinkLabel,
     href: toWhatsappLink(phone),
     icon: Phone,
-    external: true
+    external: true,
   },
   {
     label: "curriculum" as ContactLinkLabel,
     href: STATIC_ASSETS.curriculum,
     icon: FileText,
-    external: true
-  }
+    external: true,
+  },
 ].filter((item) => item.href);

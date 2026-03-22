@@ -14,7 +14,7 @@ export function AnimatedAlert({
   description,
   title,
   visible = Boolean(description),
-  children
+  children,
 }: AnimatedAlertProps) {
   return (
     <AnimatePresence initial={false}>

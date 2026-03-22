@@ -22,13 +22,13 @@ SPA em React responsável por enviar o conteúdo para análise, acompanhar o pro
 
 ## Serviço
 
-| Item | Descrição |
-| --- | --- |
-| Serviço | Frontend web da aplicação |
-| Tecnologia principal | React + Vite |
-| Entrada principal | Interação do usuário no navegador |
-| Integrações | Backend HTTP, WebSocket de análise, variáveis `VITE_*` |
-| Objetivo | Submeter conteúdo, acompanhar processamento e exibir resultados e histórico |
+| Item                 | Descrição                                                                   |
+| -------------------- | --------------------------------------------------------------------------- |
+| Serviço              | Frontend web da aplicação                                                   |
+| Tecnologia principal | React + Vite                                                                |
+| Entrada principal    | Interação do usuário no navegador                                           |
+| Integrações          | Backend HTTP, WebSocket de análise, variáveis `VITE_*`                      |
+| Objetivo             | Submeter conteúdo, acompanhar processamento e exibir resultados e histórico |
 
 ## Decisão de acesso
 
@@ -42,36 +42,36 @@ Motivação:
 
 ## Para que está sendo utilizado
 
-| Uso | Como o frontend participa |
-| --- | --- |
-| Submissão de conteúdo | Permite envio por texto bruto ou upload de arquivo |
-| Acompanhamento em tempo real | Abre o WebSocket do `request_id` e acompanha os eventos de status |
-| Exibição do resultado | Mostra decisão final, score, resumo, resposta sugerida e preview do conteúdo |
-| Consulta de histórico | Busca a lista paginada de análises persistidas |
-| Gestão do histórico | Permite excluir solicitações salvas |
-| Experiência do usuário | Mantém idioma, tema, navegação e links públicos de contato |
+| Uso                          | Como o frontend participa                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| Submissão de conteúdo        | Permite envio por texto bruto ou upload de arquivo                           |
+| Acompanhamento em tempo real | Abre o WebSocket do `request_id` e acompanha os eventos de status            |
+| Exibição do resultado        | Mostra decisão final, score, resumo, resposta sugerida e preview do conteúdo |
+| Consulta de histórico        | Busca a lista paginada de análises persistidas                               |
+| Gestão do histórico          | Permite excluir solicitações salvas                                          |
+| Experiência do usuário       | Mantém idioma, tema, navegação e links públicos de contato                   |
 
 ## Stack
 
-| Categoria | Ferramentas |
-| --- | --- |
-| Base | React 18, TypeScript |
-| Build e dev server | Vite |
-| Navegação | React Router |
-| UI | Tailwind CSS, componentes locais no estilo shadcn |
-| Motion | Framer Motion |
-| Qualidade | ESLint e Prettier configurados via `package.json` |
+| Categoria          | Ferramentas                                       |
+| ------------------ | ------------------------------------------------- |
+| Base               | React 18, TypeScript                              |
+| Build e dev server | Vite                                              |
+| Navegação          | React Router                                      |
+| UI                 | Tailwind CSS, componentes locais no estilo shadcn |
+| Motion             | Framer Motion                                     |
+| Qualidade          | ESLint e Prettier configurados via `package.json` |
 
 ## Papel no fluxo
 
-| Etapa | O que acontece |
-| --- | --- |
-| 1 | Permite envio por texto bruto ou upload de arquivo |
-| 2 | Chama a API para enfileirar a solicitação |
-| 3 | Abre o WebSocket do `request_id` aceito |
-| 4 | Atualiza o estado da tela conforme os eventos chegam |
-| 5 | Exibe o resultado final |
-| 6 | Lista e remove itens do histórico persistido |
+| Etapa | O que acontece                                       |
+| ----- | ---------------------------------------------------- |
+| 1     | Permite envio por texto bruto ou upload de arquivo   |
+| 2     | Chama a API para enfileirar a solicitação            |
+| 3     | Abre o WebSocket do `request_id` aceito              |
+| 4     | Atualiza o estado da tela conforme os eventos chegam |
+| 5     | Exibe o resultado final                              |
+| 6     | Lista e remove itens do histórico persistido         |
 
 ```mermaid
 flowchart TD
@@ -93,19 +93,19 @@ flowchart TD
 
 ## Estrutura
 
-| Caminho | Finalidade |
-| --- | --- |
-| `src/main.tsx` | Bootstrap React, `BrowserRouter` e `I18nProvider` |
-| `src/App.tsx` | Composição principal, resolução de rotas e transição entre páginas |
-| `src/api.ts` | Cliente HTTP/WebSocket da aplicação |
-| `src/config/` | Constantes de contrato, chaves de storage e regras de rota |
-| `src/features/` | Fluxos maiores de produto |
-| `src/pages/` | Páginas roteáveis |
-| `src/components/` | Layout, componentes reutilizáveis e primitives de UI |
-| `src/hooks/` | Hooks compartilhados |
-| `src/i18n/` | Provider, dicionário e formatação |
-| `src/lib/` | Utilitários pequenos, inclusive a camada base de `fetch` |
-| `src/routing/` | Construção das rotas baseada em arquivos |
+| Caminho           | Finalidade                                                         |
+| ----------------- | ------------------------------------------------------------------ |
+| `src/main.tsx`    | Bootstrap React, `BrowserRouter` e `I18nProvider`                  |
+| `src/App.tsx`     | Composição principal, resolução de rotas e transição entre páginas |
+| `src/api.ts`      | Cliente HTTP/WebSocket da aplicação                                |
+| `src/config/`     | Constantes de contrato, chaves de storage e regras de rota         |
+| `src/features/`   | Fluxos maiores de produto                                          |
+| `src/pages/`      | Páginas roteáveis                                                  |
+| `src/components/` | Layout, componentes reutilizáveis e primitives de UI               |
+| `src/hooks/`      | Hooks compartilhados                                               |
+| `src/i18n/`       | Provider, dicionário e formatação                                  |
+| `src/lib/`        | Utilitários pequenos, inclusive a camada base de `fetch`           |
+| `src/routing/`    | Construção das rotas baseada em arquivos                           |
 
 ## Organização e padrão
 

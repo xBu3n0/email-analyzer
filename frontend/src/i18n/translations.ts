@@ -2,30 +2,30 @@ import { Locale } from "@/config/app";
 
 const enMessages = {
   meta: {
-    title: "Email Productivity Analyzer"
+    title: "Email Productivity Analyzer",
   },
   shell: {
     brand: "Email Productivity Analyzer",
-    tagline: "Upload content and review the result"
+    tagline: "Upload content and review the result",
   },
   nav: {
     analyzer: "Analyzer",
-    history: "History"
+    history: "History",
   },
-    contact: {
-      github: "GitHub",
-      linkedin: "LinkedIn",
-      email: "Email",
-      phone: "WhatsApp",
-      curriculum: "Curriculum"
-    },
+  contact: {
+    github: "GitHub",
+    linkedin: "LinkedIn",
+    email: "Email",
+    phone: "WhatsApp",
+    curriculum: "Curriculum",
+  },
   language: {
     label: "Language",
-    changeLanguage: "Change language"
+    changeLanguage: "Change language",
   },
   theme: {
     switchToLight: "Switch to light mode",
-    switchToDark: "Switch to dark mode"
+    switchToDark: "Switch to dark mode",
   },
   analyzer: {
     submitTitle: "Submit content",
@@ -48,7 +48,8 @@ const enMessages = {
     liveStreamError: "Unable to receive the analysis result.",
     analyzeButton: "Analyze email",
     resultTitle: "Analysis result",
-    resultDescription: "After submission, the analysis starts and this area updates automatically until the final result is ready.",
+    resultDescription:
+      "After submission, the analysis starts and this area updates automatically until the final result is ready.",
     requestId: "Request id",
     requestStatus: "Request status",
     requestSource: "Request source",
@@ -71,15 +72,17 @@ const enMessages = {
     suggestedResponseDescription: "Draft returned by the analyzer",
     receivedContent: "Received content",
     receivedContentDescription: "Complete content available for this result.",
-    noInlineContentDescription: "This file type does not expose the original text inline in the form.",
-    noInlineContentAvailable: "The uploaded document was queued successfully, but there is no inline text preview to render here.",
+    noInlineContentDescription:
+      "This file type does not expose the original text inline in the form.",
+    noInlineContentAvailable:
+      "The uploaded document was queued successfully, but there is no inline text preview to render here.",
     showAllContent: "Show all content",
     showLessContent: "Show less",
     preview: "Extracted preview",
     previewDescription: "First parsed characters before classification",
     openSavedRequest: "Open saved request",
     emptyTitle: "No analysis yet",
-    emptyDescription: "Submit content to see the result."
+    emptyDescription: "Submit content to see the result.",
   },
   history: {
     title: "Request history",
@@ -109,7 +112,7 @@ const enMessages = {
     processingStatus: "Processing",
     completedStatus: "Completed",
     open: "Open",
-    viewAll: "View full history"
+    viewAll: "View full history",
   },
   requestDetail: {
     missingIdError: "Request id is missing.",
@@ -131,18 +134,18 @@ const enMessages = {
     notProductive: "Not productive",
     score: "Score",
     summary: "Summary",
-    suggestedResponse: "Suggested response"
+    suggestedResponse: "Suggested response",
   },
   notFound: {
     title: "404 not found",
     description: "The page you tried to access does not exist.",
-    back: "Back to analyzer"
+    back: "Back to analyzer",
   },
   sourceType: {
     pdf: "PDF",
     txt: "TXT",
-    raw: "Raw text"
-  }
+    raw: "Raw text",
+  },
 };
 
 export type Messages = typeof enMessages;
@@ -151,34 +154,35 @@ export const translations: Record<Locale, Messages> = {
   en: enMessages,
   "pt-BR": {
     meta: {
-      title: "Analisador de Produtividade de E-mails"
+      title: "Analisador de Produtividade de E-mails",
     },
     shell: {
       brand: "Analisador de Produtividade de E-mails",
-      tagline: "Envie o conteúdo e revise o resultado"
+      tagline: "Envie o conteúdo e revise o resultado",
     },
     nav: {
       analyzer: "Analisador",
-      history: "Histórico"
+      history: "Histórico",
     },
     contact: {
       github: "GitHub",
       linkedin: "LinkedIn",
       email: "E-mail",
       phone: "WhatsApp",
-      curriculum: "Currículo"
+      curriculum: "Currículo",
     },
     language: {
       label: "Idioma",
-      changeLanguage: "Mudar idioma"
+      changeLanguage: "Mudar idioma",
     },
     theme: {
       switchToLight: "Mudar para o tema claro",
-      switchToDark: "Mudar para o tema escuro"
+      switchToDark: "Mudar para o tema escuro",
     },
     analyzer: {
       submitTitle: "Enviar conteúdo",
-      submitDescription: "Envie texto bruto ou faça upload de um arquivo `pdf`/`txt`.",
+      submitDescription:
+        "Envie texto bruto ou faça upload de um arquivo `pdf`/`txt`.",
       rawTextTab: "Texto bruto",
       fileTab: "Upload de arquivo",
       contentLabel: "Conteúdo do e-mail",
@@ -197,7 +201,8 @@ export const translations: Record<Locale, Messages> = {
       liveStreamError: "Não foi possível receber o resultado da análise.",
       analyzeButton: "Analisar e-mail",
       resultTitle: "Resultado da análise",
-      resultDescription: "Após o envio, a análise é iniciada e esta área é atualizada automaticamente até o resultado final ficar pronto.",
+      resultDescription:
+        "Após o envio, a análise é iniciada e esta área é atualizada automaticamente até o resultado final ficar pronto.",
       requestId: "Identificador",
       requestStatus: "Status da solicitação",
       requestSource: "Origem da solicitação",
@@ -219,16 +224,20 @@ export const translations: Record<Locale, Messages> = {
       suggestedResponse: "Resposta sugerida",
       suggestedResponseDescription: "Rascunho retornado pelo analisador",
       receivedContent: "Conteúdo recebido",
-      receivedContentDescription: "Conteúdo completo disponível para este resultado.",
-      noInlineContentDescription: "Esse tipo de arquivo não expõe o texto original inline no formulário.",
-      noInlineContentAvailable: "O documento foi enfileirado com sucesso, mas não há uma prévia de texto inline para renderizar aqui.",
+      receivedContentDescription:
+        "Conteúdo completo disponível para este resultado.",
+      noInlineContentDescription:
+        "Esse tipo de arquivo não expõe o texto original inline no formulário.",
+      noInlineContentAvailable:
+        "O documento foi enfileirado com sucesso, mas não há uma prévia de texto inline para renderizar aqui.",
       showAllContent: "Mostrar todo o conteúdo",
       showLessContent: "Mostrar menos",
       preview: "Prévia extraída",
-      previewDescription: "Primeiros caracteres analisados antes da classificação",
+      previewDescription:
+        "Primeiros caracteres analisados antes da classificação",
       openSavedRequest: "Abrir solicitação salva",
       emptyTitle: "Nenhuma análise ainda",
-      emptyDescription: "Envie conteúdo para ver o resultado."
+      emptyDescription: "Envie conteúdo para ver o resultado.",
     },
     history: {
       title: "Histórico de solicitações",
@@ -258,7 +267,7 @@ export const translations: Record<Locale, Messages> = {
       processingStatus: "Processando",
       completedStatus: "Concluído",
       open: "Abrir",
-      viewAll: "Abrir histórico completo"
+      viewAll: "Abrir histórico completo",
     },
     requestDetail: {
       missingIdError: "O identificador da solicitação está ausente.",
@@ -280,17 +289,17 @@ export const translations: Record<Locale, Messages> = {
       notProductive: "Não produtivo",
       score: "Pontuação",
       summary: "Resumo",
-      suggestedResponse: "Resposta sugerida"
+      suggestedResponse: "Resposta sugerida",
     },
     notFound: {
       title: "404 não encontrado",
       description: "A página que você tentou acessar não existe.",
-      back: "Voltar para o analisador"
+      back: "Voltar para o analisador",
     },
     sourceType: {
       pdf: "PDF",
       txt: "TXT",
-      raw: "Texto bruto"
-    }
-  }
+      raw: "Texto bruto",
+    },
+  },
 };

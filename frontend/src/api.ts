@@ -111,11 +111,13 @@ const analysisSocketStatusPhases = {
   running: "processing",
   started: "processing",
   completed: "completed",
-  done: "completed"
+  done: "completed",
 } as const satisfies Record<string, AnalysisStreamPhase>;
 
 function toRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;
+  return typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : null;
 }
 
 function readString(record: Record<string, unknown>, key: string) {
@@ -132,10 +134,11 @@ function readBoolean(record: Record<string, unknown>, key: string) {
 
 function buildAnalysisSocketUrl(requestId: string) {
   const template =
-    import.meta.env.VITE_ANALYSIS_WS_URL_TEMPLATE?.trim() || ANALYSIS_SOCKET.urlTemplate;
+    import.meta.env.VITE_ANALYSIS_WS_URL_TEMPLATE?.trim() ||
+    ANALYSIS_SOCKET.urlTemplate;
   const resolvedPath = template.replace(
     ANALYSIS_SOCKET.requestIdToken,
-    encodeURIComponent(requestId)
+    encodeURIComponent(requestId),
   );
 
   if (/^wss?:\/\//.test(resolvedPath)) {
@@ -146,10 +149,16 @@ function buildAnalysisSocketUrl(requestId: string) {
   return new URL(resolvedPath, socketOrigin).toString();
 }
 
-function toAnalysisResponse(payload: Record<string, unknown>, requestId: string): AnalysisResponse | null {
-  const candidates = [payload, toRecord(payload.data), toRecord(payload.result), toRecord(payload.payload)].filter(
-    (value): value is Record<string, unknown> => Boolean(value)
-  );
+function toAnalysisResponse(
+  payload: Record<string, unknown>,
+  requestId: string,
+): AnalysisResponse | null {
+  const candidates = [
+    payload,
+    toRecord(payload.data),
+    toRecord(payload.result),
+    toRecord(payload.payload),
+  ].filter((value): value is Record<string, unknown> => Boolean(value));
 
   for (const candidate of candidates) {
     const productive = readBoolean(candidate, "productive");
@@ -162,31 +171,40 @@ function toAnalysisResponse(payload: Record<string, unknown>, requestId: string)
 
     return {
       request_id: readString(candidate, "request_id") ?? requestId,
-      created_at: readString(candidate, "created_at") ?? new Date().toISOString(),
-      source_type: (readString(candidate, "source_type") as RequestSourceType | null) ?? "raw",
+      created_at:
+        readString(candidate, "created_at") ?? new Date().toISOString(),
+      source_type:
+        (readString(candidate, "source_type") as RequestSourceType | null) ??
+        "raw",
       filename: readString(candidate, "filename"),
       character_count: readNumber(candidate, "character_count") ?? 0,
       productive,
       score,
       internal_prediction:
-        candidate.internal_prediction === null || typeof candidate.internal_prediction === "boolean"
+        candidate.internal_prediction === null ||
+        typeof candidate.internal_prediction === "boolean"
           ? (candidate.internal_prediction as boolean | null)
           : null,
       gpt_prediction:
-        candidate.gpt_prediction === null || typeof candidate.gpt_prediction === "boolean"
+        candidate.gpt_prediction === null ||
+        typeof candidate.gpt_prediction === "boolean"
           ? (candidate.gpt_prediction as boolean | null)
           : null,
       summary,
       suggested_response: readString(candidate, "suggested_response") ?? "",
       provider: readString(candidate, "provider") ?? "stream",
-      extracted_text_preview: readString(candidate, "extracted_text_preview") ?? ""
+      extracted_text_preview:
+        readString(candidate, "extracted_text_preview") ?? "",
     };
   }
 
   return null;
 }
 
-function parseAnalysisStreamEvent(payload: unknown, requestId: string): AnalysisStreamEvent | null {
+function parseAnalysisStreamEvent(
+  payload: unknown,
+  requestId: string,
+): AnalysisStreamEvent | null {
   const record = toRecord(payload);
 
   if (!record) {
@@ -198,17 +216,18 @@ function parseAnalysisStreamEvent(payload: unknown, requestId: string): Analysis
   if (result) {
     return {
       type: "result",
-      ...result
+      ...result,
     };
   }
 
-  const errorDetail = readString(record, "error") ?? readString(record, "detail");
+  const errorDetail =
+    readString(record, "error") ?? readString(record, "detail");
 
   if (errorDetail) {
     return {
       type: "error",
       request_id: readString(record, "request_id") ?? requestId,
-      detail: errorDetail
+      detail: errorDetail,
     };
   }
 
@@ -222,27 +241,27 @@ function parseAnalysisStreamEvent(payload: unknown, requestId: string): Analysis
     type: "status",
     request_id: readString(record, "request_id") ?? requestId,
     status,
-    message: readString(record, "message")
+    message: readString(record, "message"),
   };
 }
 
 export async function queueRawEmail(
   email: string,
-  options?: RequestOptions
+  options?: RequestOptions,
 ): Promise<EmailRequestAccepted> {
   return requestJson<EmailRequestAccepted>(API_PATHS.emailRequests, {
     method: "POST",
     body: JSON.stringify({ email }),
     headers: {
-      "Content-Type": "application/json"
+      "Content-Type": "application/json",
     },
-    ...options
+    ...options,
   });
 }
 
 export async function queueEmailDocument(
   file: File,
-  options?: RequestOptions
+  options?: RequestOptions,
 ): Promise<EmailRequestAccepted> {
   const formData = new FormData();
   formData.append("file", file);
@@ -250,39 +269,39 @@ export async function queueEmailDocument(
   return requestJson<EmailRequestAccepted>(API_PATHS.emailRequestUploads, {
     method: "POST",
     body: formData,
-    ...options
+    ...options,
   });
 }
 
 export async function listEmailRequestHistory(
   page: number,
   pageSize: number,
-  options?: RequestOptions
+  options?: RequestOptions,
 ): Promise<EmailRequestHistoryPage> {
   const searchParams = new URLSearchParams({
     page: String(page),
-    page_size: String(pageSize)
+    page_size: String(pageSize),
   });
 
   return requestJson<EmailRequestHistoryPage>(
     `${API_PATHS.emailRequestHistory}?${searchParams.toString()}`,
-    options
+    options,
   );
 }
 
 export async function deleteEmailRequestHistoryItem(
   requestId: string,
-  options?: RequestOptions
+  options?: RequestOptions,
 ): Promise<void> {
   return requestVoid(`/email-requests/${encodeURIComponent(requestId)}`, {
     method: "DELETE",
-    ...options
+    ...options,
   });
 }
 
 export function waitForAnalysisResult(
   requestId: string,
-  callbacks?: AnalysisStreamCallbacks
+  callbacks?: AnalysisStreamCallbacks,
 ): Promise<AnalysisResponse> {
   callbacks?.onPhaseChange?.("connecting");
 
@@ -301,7 +320,11 @@ export function waitForAnalysisResult(
 
     const abortListener = () => {
       socket.close();
-      finalize(() => reject(new DOMException("The analysis stream was cancelled.", "AbortError")));
+      finalize(() =>
+        reject(
+          new DOMException("The analysis stream was cancelled.", "AbortError"),
+        ),
+      );
     };
 
     callbacks?.signal?.addEventListener("abort", abortListener, { once: true });
@@ -352,7 +375,9 @@ export function waitForAnalysisResult(
     });
 
     socket.addEventListener("error", () => {
-      finalize(() => reject(new Error("Unable to receive the analysis stream.")));
+      finalize(() =>
+        reject(new Error("Unable to receive the analysis stream.")),
+      );
     });
 
     socket.addEventListener("close", (event) => {
@@ -360,7 +385,11 @@ export function waitForAnalysisResult(
 
       if (!settled && !event.wasClean) {
         finalize(() =>
-          reject(new Error("The analysis stream closed before the result was received."))
+          reject(
+            new Error(
+              "The analysis stream closed before the result was received.",
+            ),
+          ),
         );
       }
     });

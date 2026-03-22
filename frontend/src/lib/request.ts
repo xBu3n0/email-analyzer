@@ -1,4 +1,7 @@
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(/\/$/, "");
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(
+  /\/$/,
+  "",
+);
 
 interface RequestJsonOptions extends Omit<RequestInit, "body"> {
   body?: BodyInit | null;
@@ -7,7 +10,7 @@ interface RequestJsonOptions extends Omit<RequestInit, "body"> {
 
 export async function requestJson<T>(
   path: string,
-  { fallbackMessage = "Request failed.", ...init }: RequestJsonOptions = {}
+  { fallbackMessage = "Request failed.", ...init }: RequestJsonOptions = {},
 ): Promise<T> {
   const response = await fetch(`${apiBaseUrl}${path}`, init);
 
@@ -21,7 +24,7 @@ export async function requestJson<T>(
 
 export async function requestVoid(
   path: string,
-  { fallbackMessage = "Request failed.", ...init }: RequestJsonOptions = {}
+  { fallbackMessage = "Request failed.", ...init }: RequestJsonOptions = {},
 ): Promise<void> {
   const response = await fetch(`${apiBaseUrl}${path}`, init);
 

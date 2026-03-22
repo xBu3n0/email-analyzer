@@ -8,7 +8,7 @@ type PageModule = {
 };
 
 const pageModules = import.meta.glob<PageModule>("@/pages/**/*.tsx", {
-  eager: true
+  eager: true,
 });
 
 function isGroupSegment(segment: string) {
@@ -21,13 +21,15 @@ function toRouteSegment(segment: string) {
 }
 
 function normalizeModulePath(modulePath: string) {
-  return modulePath.replace(ROUTE_SEGMENT_PATTERNS.pageModule, "").replace(/\.tsx$/, "");
+  return modulePath
+    .replace(ROUTE_SEGMENT_PATTERNS.pageModule, "")
+    .replace(/\.tsx$/, "");
 }
 
 function toIndexAlias(canonicalPath: string) {
   return (
     {
-      [PAGE_ROUTE_MARKERS.root]: PAGE_ROUTE_MARKERS.rootIndexAlias
+      [PAGE_ROUTE_MARKERS.root]: PAGE_ROUTE_MARKERS.rootIndexAlias,
     }[canonicalPath] ?? `${canonicalPath}/${PAGE_ROUTE_MARKERS.index}`
   );
 }
@@ -35,16 +37,19 @@ function toIndexAlias(canonicalPath: string) {
 function createRoutePaths(modulePath: string) {
   const rawSegments = normalizeModulePath(modulePath).split("/");
   const segments = rawSegments.filter((segment) => !isGroupSegment(segment));
-  const isIndexRoute = segments[segments.length - 1] === PAGE_ROUTE_MARKERS.index;
+  const isIndexRoute =
+    segments[segments.length - 1] === PAGE_ROUTE_MARKERS.index;
 
   const pathSegments = (isIndexRoute ? segments.slice(0, -1) : segments)
     .map(toRouteSegment)
     .filter(Boolean);
 
-  const canonicalPath = `/${pathSegments.join("/")}`.replace(/\/+/g, "/") || PAGE_ROUTE_MARKERS.root;
+  const canonicalPath =
+    `/${pathSegments.join("/")}`.replace(/\/+/g, "/") ||
+    PAGE_ROUTE_MARKERS.root;
   const routeVariants = [
     [canonicalPath],
-    [...new Set([canonicalPath, toIndexAlias(canonicalPath)])]
+    [...new Set([canonicalPath, toIndexAlias(canonicalPath)])],
   ] as const;
 
   return routeVariants[Number(isIndexRoute)];
@@ -57,7 +62,7 @@ export function buildFileRoutes(): RouteObject[] {
 
       return createRoutePaths(modulePath).map((path) => ({
         path,
-        element: <Component />
+        element: <Component />,
       }));
     })
     .sort((left, right) => left.path!.localeCompare(right.path!));

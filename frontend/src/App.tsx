@@ -10,8 +10,8 @@ const routes = [
   ...buildFileRoutes(),
   {
     path: "*",
-    element: <NotFoundPage />
-  }
+    element: <NotFoundPage />,
+  },
 ];
 
 export default function App() {
@@ -23,9 +23,7 @@ export default function App() {
     <AppShell>
       <div className="grid">
         <AnimatePresence initial={false} mode="sync">
-          <PageTransition key={routeKey}>
-            {routeElement}
-          </PageTransition>
+          <PageTransition key={routeKey}>{routeElement}</PageTransition>
         </AnimatePresence>
       </div>
     </AppShell>

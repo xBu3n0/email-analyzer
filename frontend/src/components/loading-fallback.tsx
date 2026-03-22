@@ -11,7 +11,7 @@ interface LoadingFallbackProps {
 export function LoadingFallback({
   className,
   description,
-  lines = 3
+  lines = 3,
 }: LoadingFallbackProps) {
   const widths = ["w-full", "w-11/12", "w-8/12", "w-10/12", "w-7/12"] as const;
 
@@ -20,7 +20,7 @@ export function LoadingFallback({
       animate={{ opacity: 1, y: 0 }}
       className={cn(
         "rounded-[1.5rem] border border-dashed border-border bg-secondary/20 p-6",
-        className
+        className,
       )}
       initial={{ opacity: 0, y: 10 }}
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
@@ -41,13 +41,13 @@ export function LoadingFallback({
             animate={{ opacity: [0.28, 0.6, 0.28], x: [0, 2, 0] }}
             className={cn(
               "h-3 rounded-full bg-gradient-to-r from-primary/10 via-primary/25 to-primary/10",
-              widths[index % widths.length]
+              widths[index % widths.length],
             )}
             transition={{
               duration: 1.4,
               ease: "easeInOut",
               repeat: Infinity,
-              delay: index * 0.08
+              delay: index * 0.08,
             }}
           />
         ))}

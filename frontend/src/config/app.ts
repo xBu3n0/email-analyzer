@@ -1,6 +1,6 @@
 export const APP_STORAGE_KEYS = {
   theme: "email-productivity-theme",
-  locale: "email-productivity-locale"
+  locale: "email-productivity-locale",
 } as const;
 
 export const THEMES = ["light", "dark"] as const;
@@ -23,14 +23,14 @@ export const THEME_SETTINGS: Record<
     backgroundColor: "hsl(42 24% 95%)",
     colorScheme: "light",
     nextTheme: "dark",
-    toggleMessageKey: "switchToDark"
+    toggleMessageKey: "switchToDark",
   },
   dark: {
     backgroundColor: "hsl(214 30% 10%)",
     colorScheme: "dark",
     nextTheme: "light",
-    toggleMessageKey: "switchToLight"
-  }
+    toggleMessageKey: "switchToLight",
+  },
 };
 
 export const LOCALES = ["en", "pt-BR"] as const;
@@ -39,12 +39,12 @@ export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = LOCALES[0];
 export const LOCALE_LABELS: Record<Locale, string> = {
   en: "EN",
-  "pt-BR": "PT"
+  "pt-BR": "PT",
 };
 
 export const INTL_LOCALES: Record<Locale, string> = {
   en: "en-US",
-  "pt-BR": "pt-BR"
+  "pt-BR": "pt-BR",
 };
 
 export const INPUT_MODES = ["text", "file"] as const;
@@ -56,31 +56,31 @@ export type RequestSourceType = (typeof REQUEST_SOURCE_TYPES)[number];
 export const API_PATHS = {
   emailRequests: "/email-requests",
   emailRequestUploads: "/email-requests/upload",
-  emailRequestHistory: "/email-requests/history"
+  emailRequestHistory: "/email-requests/history",
 } as const;
 
 export const ANALYSIS_SOCKET = {
   requestIdToken: "{requestId}",
-  urlTemplate: "/api/ws/{requestId}"
+  urlTemplate: "/api/ws/{requestId}",
 } as const;
 
 export const PAGE_ROUTE_MARKERS = {
   index: "index",
   root: "/",
-  rootIndexAlias: "/index"
+  rootIndexAlias: "/index",
 } as const;
 
 export const ROUTE_SEGMENT_PATTERNS = {
   dynamic: /^\[(.+)\]$/,
   group: /^\(.+\)$/,
-  pageModule: /^.*\/pages\//
+  pageModule: /^.*\/pages\//,
 } as const;
 
 export const CONTACT_PROTOCOLS = {
   email: "mailto:",
-  whatsapp: "https://wa.me/"
+  whatsapp: "https://wa.me/",
 } as const;
 
 export const STATIC_ASSETS = {
-  curriculum: "/curriculum.pdf"
+  curriculum: "/curriculum.pdf",
 } as const;

@@ -10,8 +10,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     resolve: {
       alias: {
-        "@": path.resolve(__dirname, "./src")
-      }
+        "@": path.resolve(__dirname, "./src"),
+      },
     },
     server: {
       host: env.FRONTEND_DEV_HOST || "0.0.0.0",
@@ -20,9 +20,9 @@ export default defineConfig(({ mode }) => {
         "/api": {
           target: env.FRONTEND_DEV_PROXY_TARGET || "http://localhost:8000",
           changeOrigin: true,
-          ws: true
-        }
-      }
-    }
+          ws: true,
+        },
+      },
+    },
   };
 });
