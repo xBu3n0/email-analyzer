@@ -13,6 +13,15 @@ function withProtocol(value: string | null, protocol: string) {
   return value ? (value.startsWith(protocol) ? value : `${protocol}${value}`) : null;
 }
 
+function toWhatsappLink(value: string | null) {
+  if (!value) {
+    return null;
+  }
+
+  const normalized = value.replace(/\D/g, "");
+  return normalized ? withProtocol(normalized, CONTACT_PROTOCOLS.whatsapp) : null;
+}
+
 const email = readValue(import.meta.env.VITE_CONTACT_EMAIL);
 const phone = readValue(import.meta.env.VITE_CONTACT_PHONE);
 
@@ -37,9 +46,9 @@ export const contactLinks = [
   },
   {
     label: "phone" as ContactLinkLabel,
-    href: withProtocol(phone, CONTACT_PROTOCOLS.phone),
+    href: toWhatsappLink(phone),
     icon: Phone,
-    external: false
+    external: true
   },
   {
     label: "curriculum" as ContactLinkLabel,

@@ -78,7 +78,7 @@ export const ROUTE_SEGMENT_PATTERNS = {
 
 export const CONTACT_PROTOCOLS = {
   email: "mailto:",
-  phone: "tel:"
+  whatsapp: "https://wa.me/"
 } as const;
 
 export const STATIC_ASSETS = {
