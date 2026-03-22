@@ -1,0 +1,40 @@
+name: Deploy To AWS EC2
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
+
+      - name: Prepare deploy SSH credentials
+        env:
+          SSH_KEY: ${{ secrets.AWS_EC2_SSH_KEY }}
+          APP_ENV_DOCKER: ${{ secrets.AWS_ENV_DOCKER }}
+        run: ./.github/scripts/prepare-github-deploy-assets.sh
+
+      - name: Pull latest code and rebuild containers on EC2
+        env:
+          AWS_EC2_HOST: ${{ secrets.AWS_EC2_HOST }}
+          AWS_EC2_USER: ${{ secrets.AWS_EC2_USER }}
+          AWS_APP_DIR: ${{ secrets.AWS_APP_DIR }}
+        run: ./.github/scripts/deploy-aws-ec2.sh
