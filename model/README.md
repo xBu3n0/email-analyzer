@@ -1,57 +1,84 @@
 # Model Workspace
 
-Esta pasta é o ambiente de análise, estudo, treinamento e teste dos modelos que poderão ser utilizados no `internal-email-processor`.
+Workspace offline para análise, estudo, treinamento e avaliação dos modelos que poderão ser utilizados no `internal-email-processor`.
 
-Ela não faz parte do fluxo online da aplicação neste momento.
-O papel dela é apoiar a seleção, validação e evolução dos modelos clássicos de classificação de e-mails antes de integrá-los ao processor em produção.
+## Sumário
 
-## Objetivo
+- [Serviço](#serviço)
+  - [O que este workspace entrega](#o-que-este-workspace-entrega)
+- [Relação com o restante do projeto](#relação-com-o-restante-do-projeto)
+  - [Quando este workspace entra no fluxo](#quando-este-workspace-entra-no-fluxo)
+- [Estrutura](#estrutura)
+  - [Resultado esperado](#resultado-esperado)
+- [Direção de uso](#direção-de-uso)
 
-Este workspace existe para:
+## Serviço
 
-- analisar dados e comportamento dos e-mails
-- explorar features para classificação
-- treinar e avaliar modelos clássicos de classificação
-- comparar resultados entre abordagens
-- validar métricas antes de promover um modelo para o `internal-email-processor`
-- organizar artefatos e experimentos de forma separada do código operacional da aplicação
+Esta seção resume o papel da pasta `model/` no repositório.
 
-## Como esta pasta se relaciona com o projeto
+| Item | Descrição |
+| --- | --- |
+| Área | Workspace offline de modelos |
+| Objetivo | Estudar, treinar, comparar e validar abordagens para classificação |
+| Papel no runtime | Não participa do fluxo online atual |
+| Integração futura | Pode abastecer o `internal-email-processor` com modelo e artefatos selecionados |
+
+### O que este workspace entrega
+
+O resultado esperado desta pasta não é uma API. O objetivo é gerar entendimento do problema, benchmark entre abordagens e artefatos que possam ser incorporados ao processor interno.
+
+## Relação com o restante do projeto
+
+Esta seção explica como o workspace de modelos se conecta ao restante da solução.
 
 | Área | Papel |
 | --- | --- |
 | `model/` | ambiente offline de estudo, experimentação, treinamento e avaliação |
 | `internal-email-processor/` | serviço operacional que consome mensagens e aplica a classificação no fluxo da aplicação |
 
-Em outras palavras:
+Em termos práticos:
 
-- o `model/` é onde os modelos são estudados e escolhidos
-- o `internal-email-processor/` é onde o modelo selecionado será aplicado no pipeline real
+| Área | Papel prático |
+| --- | --- |
+| `model/` | É onde os modelos são estudados e escolhidos |
+| `internal-email-processor/` | É onde o modelo selecionado poderá ser aplicado no pipeline real |
 
-## Estrutura sugerida
+### Quando este workspace entra no fluxo
 
-- `src/`: código de preparação, treino, avaliação e exportação de modelos
-- `requirements.txt`: dependências locais do ambiente de estudo
-- `datasets/`: bases locais de treino, validação e teste
-- `artifacts/`: modelos exportados, vocabulários, serializações e outros artefatos gerados
-- `notebooks/`: exploração, análise de dados e experimentos
+O workspace passa a influenciar o produto quando um modelo, pipeline ou artefato aqui validado é promovido para uso dentro do processor interno.
 
-## Resultado esperado deste workspace
+## Estrutura
 
-O resultado esperado desta pasta não é uma API.
+Esta seção resume a organização prevista para o workspace.
 
-O resultado esperado é:
+| Caminho | Finalidade |
+| --- | --- |
+| `src/` | código de preparação, treino, avaliação e exportação de modelos |
+| `requirements.txt` | dependências locais do ambiente de estudo |
+| `datasets/` | bases locais de treino, validação e teste |
+| `artifacts/` | modelos exportados, vocabulários, serializações e outros artefatos gerados |
+| `notebooks/` | exploração, análise de dados e experimentos |
 
-- entendimento melhor do problema de classificação
-- benchmark entre alternativas clássicas
-- definição de features e pipeline de pré-processamento
-- seleção do modelo com melhor custo-benefício para uso no `internal-email-processor`
-- geração dos artefatos necessários para integração posterior
+### Resultado esperado
+
+Espera-se que esta pasta produza:
+
+| Resultado esperado | Descrição |
+| --- | --- |
+| Entendimento do problema | Melhor compreensão do problema de classificação |
+| Benchmark | Comparação entre alternativas clássicas |
+| Pipeline | Definição de features e pré-processamento |
+| Seleção | Escolha do modelo com melhor custo-benefício |
+| Artefatos | Geração dos arquivos necessários para integração posterior |
 
 ## Direção de uso
 
+Esta seção descreve como o workspace deve ser usado na evolução do projeto.
+
 Quando um modelo estiver maduro o suficiente, ele pode ser incorporado ao `internal-email-processor` junto com:
 
-- pipeline de pré-processamento compatível
-- artefatos serializados necessários
-- critérios de versionamento e atualização do modelo
+| Item | Finalidade |
+| --- | --- |
+| Pipeline de pré-processamento compatível | Garantir consistência entre treino e uso operacional |
+| Artefatos serializados necessários | Disponibilizar o modelo e seus recursos auxiliares |
+| Critérios de versionamento e atualização | Permitir evolução controlada do modelo |

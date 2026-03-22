@@ -1,23 +1,29 @@
 # Backend
 
-API assíncrona em FastAPI responsável por receber solicitações de análise, persistir o histórico, publicar eventos no Kafka, consumir os resultados dos processors e expor HTTP + WebSocket para o frontend.
+API assíncrona em FastAPI responsável por receber solicitações de análise, persistir histórico quando necessário, publicar eventos no Kafka, consumir os resultados dos processors e expor HTTP + WebSocket para o frontend.
 
 ## Sumário
 
 - [Serviço](#serviço)
-- [Para que está sendo utilizado](#para-que-está-sendo-utilizado)
+  - [O que o backend entrega](#o-que-o-backend-entrega)
 - [Stack](#stack)
 - [Papel no fluxo](#papel-no-fluxo)
 - [Estrutura](#estrutura)
-- [Camadas e padrão](#camadas-e-padrão)
+  - [Camadas e padrão](#camadas-e-padrão)
 - [Bootstrap e ciclo de vida](#bootstrap-e-ciclo-de-vida)
 - [Persistência e estados](#persistência-e-estados)
+  - [Persistência opcional](#persistência-opcional)
+  - [O que vai para o histórico](#o-que-vai-para-o-histórico)
 - [Mensageria e realtime](#mensageria-e-realtime)
+  - [Comportamento com falha parcial](#comportamento-com-falha-parcial)
 - [Padrões de implementação](#padrões-de-implementação)
 - [Testes](#testes)
+- [Ambiente](#ambiente)
 - [Execução](#execução)
 
 ## Serviço
+
+Esta seção resume o papel do backend dentro da aplicação.
 
 | Item | Descrição |
 | --- | --- |
@@ -25,21 +31,15 @@ API assíncrona em FastAPI responsável por receber solicitações de análise, 
 | Tecnologia principal | FastAPI |
 | Entrada principal | Requisições HTTP e conexões WebSocket do frontend |
 | Integrações | PostgreSQL, Kafka, processor interno e processor LLM |
-| Objetivo | Orquestrar o fluxo de análise de e-mails e manter o histórico persistido |
+| Objetivo | Orquestrar o fluxo de análise de e-mails e manter histórico persistido quando solicitado |
 
-## Para que está sendo utilizado
+### O que o backend entrega
 
-| Uso | Como o backend participa |
-| --- | --- |
-| Receber solicitações | Aceita texto bruto e upload de arquivos `.txt` e `.pdf` |
-| Validar e normalizar | Padroniza trim, quebras de linha e espaços inúteis antes de validar o conteúdo |
-| Persistir histórico | Salva a solicitação e os resultados em `email_requests_records` |
-| Publicar para processamento | Envia o payload normalizado para o Kafka |
-| Consolidar resultados | Consome resultados dos dois processors e atualiza o registro salvo |
-| Entregar progresso em tempo real | Emite eventos de status e resultado final por WebSocket |
-| Expor consulta operacional | Oferece healthcheck, histórico paginado e deleção de itens |
+O backend centraliza o contrato externo da aplicação: aceita a solicitação, publica o trabalho na fila, consolida os resultados dos providers e entrega progresso e resultado final ao frontend.
 
 ## Stack
+
+Esta seção lista a base técnica do backend.
 
 | Categoria | Ferramentas |
 | --- | --- |
@@ -52,15 +52,17 @@ API assíncrona em FastAPI responsável por receber solicitações de análise, 
 
 ## Papel no fluxo
 
+Esta seção mostra como o backend participa do fluxo completo da análise.
+
 | Etapa | O que acontece |
 | --- | --- |
 | 1 | Recebe texto bruto ou arquivo `.txt`/`.pdf` |
 | 2 | Valida o conteúdo e extrai texto quando necessário |
-| 3 | Persiste a solicitação com status inicial no banco |
+| 3 | Persiste a solicitação no PostgreSQL ou mantém estado transitório em memória, dependendo do parâmetro recebido |
 | 4 | Publica a mensagem normalizada no tópico de entrada do Kafka |
 | 5 | Consome os resultados dos processors interno e LLM |
-| 6 | Atualiza o registro salvo |
-| 7 | Transmite progresso e resultado final por WebSocket |
+| 6 | Consolida o estado final da solicitação |
+| 7 | Transmite progresso e resultado por WebSocket |
 
 ```mermaid
 flowchart TD
@@ -68,8 +70,9 @@ flowchart TD
     A -->|"POST /api/email-requests/upload"| B
     A -->|"WS /api/ws/request_id"| B
 
-    B -->|"persiste inicial"| C[("PostgreSQL")]
-    B -->|"publica solicitacao"| D[("Kafka request topic")]
+    B -->|"persiste no banco (se persist=true)"| C[("PostgreSQL")]
+    B -->|"estado transitório em memória (se persist=false)"| M[("Memória")]
+    B -->|"publica solicitação"| D[("Kafka request topic")]
 
     D --> E["Internal Processor"]
     D --> F["LLM Processor"]
@@ -80,127 +83,117 @@ flowchart TD
     G -->|"consumer backend"| B
     H -->|"consumer backend"| B
 
-    B -->|"atualiza registro"| C
+    B -->|"atualiza estado"| C
+    B -->|"atualiza estado"| M
     B -->|"status e resultado"| A
 ```
 
 ## Estrutura
 
+Esta seção resume a organização principal do código do backend.
+
 | Caminho | Finalidade |
 | --- | --- |
-| `app/main.py` | Bootstrap da aplicação, CORS, URLs de docs/OpenAPI, registro de routers e ciclo de vida |
+| `app/main.py` | Bootstrap da aplicação, CORS, docs/OpenAPI, routers e ciclo de vida |
 | `app/domain/` | Núcleo do domínio, sem dependência de framework |
 | `app/application/` | Casos de uso, portas e erros de aplicação |
-| `app/infrastructure/` | Implementação concreta de persistência, mensageria, realtime, settings e container |
+| `app/infrastructure/` | Persistência, mensageria, realtime, settings e container |
 | `app/interfaces/` | Borda HTTP, com controllers, schemas, dependencies e tradução de erros |
 | `tests/` | Suíte atual de testes |
 
-## Camadas e padrão
+### Camadas e padrão
 
-### `domain`
+`domain`
 
-Concentra entidades e value objects.
+- concentra entidades e value objects
+- validação fica próxima do dado
+- evita strings soltas espalhadas pelo código
 
-- `entities/email/`: `EmailQueueMessage`, `QueuedEmailRequest` e `EmailSourceType`.
-- `entities/health_status.py`: entidade simples para a rota de health.
-- `value_objects/email/`: ids, texto, filename, status, topic e contagem de caracteres.
-- `value_objects/health/`: provider e status do serviço.
-- `exceptions.py`: exceção de domínio para valores inválidos.
+`application`
 
-Padrão adotado:
+- orquestra casos de uso sem depender de infraestrutura concreta
+- define portas via `Protocol`
+- centraliza erros de aplicação
 
-- validação próxima ao dado
-- tipos explícitos para evitar strings soltas se espalhando pelo código
-- entidades pequenas, orientadas a contrato
-- `normalize_email_text(...)` concentra a transformação do conteúdo recebido
-- `EmailText` valida apenas texto já normalizado, sem mutação implícita
+`infrastructure`
 
-### `application`
+- implementa repository, sessão, publisher, consumer, extractor e hub de stream
+- contém o container da aplicação
+- concentra leitura de ambiente e integrações externas
 
-Orquestra regras de uso sem conhecer detalhes de infraestrutura.
+`interfaces/http`
 
-- `use_cases/email/queue_email_request.py`: valida limite de tamanho, gera `request_id`, monta a mensagem e coordena persistência + publicação.
-- `use_cases/email/list_email_requests_history.py`: pagina o histórico.
-- `use_cases/email/delete_email_request_history_item.py`: remove um item salvo.
-- `use_cases/health/get_health_status.py`: retorna o estado do backend.
-- `ports/`: contratos `Protocol` para publisher, repository e extractor.
-- `errors/`: erros de aplicação traduzidos depois para HTTP.
-
-Padrão adotado:
-
-- controller chama use case
-- use case depende de portas
-- infraestrutura implementa as portas
-
-### `infrastructure`
-
-Implementa as dependências concretas.
-
-- `container.py`: compõe `session_manager`, repository, publisher, consumer, extractor e hub de WebSocket.
-- `settings.py`: leitura centralizada de variáveis de ambiente.
-- `persistence/`: modelo SQLAlchemy, session manager e repository.
-- `messaging/`: publisher Kafka da solicitação e consumer Kafka dos resultados.
-- `realtime/`: payloads de stream e hub de conexões WebSocket por `request_id`.
-- `email/document_content_extractor.py`: extração de texto de TXT e PDF.
-
-Pontos importantes:
-
-- `AppContainer.initialize()` cria o schema e inicia publisher + consumer.
-- `SqlAlchemySessionManager` encapsula commit/rollback por contexto.
-- `KafkaProcessedEventConsumer` reconcilia resultados assíncronos com retry curto quando o registro ainda não foi persistido.
-- `DefaultDocumentContentExtractor` normaliza o texto extraído antes de criar `EmailText`
-
-### `interfaces/http`
-
-É a camada de entrada da aplicação.
-
-- `controllers/health/`: expõe `GET /health`.
-- `controllers/email/`: expõe fila, upload, histórico, deleção e stream por WebSocket.
-- `schemas/`: request/response models com mapeamento explícito a partir do domínio/persistência.
-- `dependencies/`: resolve use cases e dependências concretas via `AppContainer`.
-- `exceptions/` e `handlers.py`: padronizam a resposta HTTP para erros da aplicação.
-
-Padrão adotado:
-
-- controllers finos
-- validação de contrato na borda com Pydantic/FastAPI
-- mapeamento explícito de exceções para status HTTP
-- payload bruto é normalizado na borda HTTP antes de entrar no domínio
+- expõe controllers, schemas e dependências de borda
+- traduz exceções para respostas HTTP
+- mantém controllers finos
 
 ## Bootstrap e ciclo de vida
 
+Esta seção resume como o backend sobe e encerra seus recursos.
+
 O backend usa o `lifespan` do FastAPI.
 
-- na inicialização, o container é criado e armazenado em `app.state.container`
-- o schema do banco é criado automaticamente
-- o producer Kafka e o consumer de resultados são iniciados
-- no shutdown, consumer, producer e engine SQLAlchemy são encerrados
+Na inicialização:
+
+| Etapa | O que acontece |
+| --- | --- |
+| Container | O container é criado e armazenado em `app.state.container` |
+| Schema | O schema do banco é criado automaticamente via `Base.metadata.create_all` |
+| Mensageria | O producer Kafka e o consumer de resultados são iniciados |
+
+> **Atenção:** o backend não sobe se o PostgreSQL ou o Kafka estiverem indisponíveis. Certifique-se de que ambos estão prontos antes de iniciar o serviço. No modo Docker, o `compose.dev.yml` já define a ordem de dependência entre os containers.
+
+No shutdown, consumer, producer e engine SQLAlchemy são encerrados de forma ordenada.
 
 ## Persistência e estados
+
+Esta seção resume como a solicitação é representada ao longo do processamento.
 
 A tabela principal é `email_requests_records`.
 
 Campos de destaque:
 
-- conteúdo original recebido
-- origem do conteúdo (`raw`, `txt`, `pdf`)
-- status da solicitação
-- classificações persistidas
-- categoria produtiva quando o resultado classifica o e-mail como produtivo
-- resumo e resposta sugerida
-- datas de recebimento e criação
+| Campo | Papel |
+| --- | --- |
+| Conteúdo original recebido | Mantém o conteúdo submetido para consulta posterior |
+| Origem do conteúdo (`raw`, `txt`, `pdf`) | Indica como o conteúdo entrou no sistema |
+| Status da solicitação | Representa o estágio de processamento |
+| Classificações persistidas | Armazena os sinais produzidos pelos workers |
+| Categoria produtiva | Registra a categoria quando o resultado é produtivo |
+| Resumo e resposta sugerida | Guarda os campos textuais retornados pelo provider LLM |
+| Datas de recebimento e criação | Permitem ordenação e rastreabilidade |
 
-Status usados hoje:
+Campos com valores fechados:
 
-- `pending`
-- `processing`
-- `completed`
+| Campo | Valores |
+| --- | --- |
+| `source_type` | `raw`, `txt`, `pdf` |
+| `status` | `pending`, `processing`, `completed` |
+| `productive_category` | `meeting`, `task`, `follow_up`, `project`, `request`, `finance`, `hiring`, `support`, `administrative` |
 
-Observação importante:
+Esses campos usam enums no domínio e na persistência para manter o contrato consistente no código e no banco.
 
-- internamente o backend ainda persiste os campos `internal_prediction` e `gpt_prediction`, porque esse é o contrato atual de reconciliação dos resultados
+Status usados:
+
+| Status | Descrição |
+| --- | --- |
+| `pending` | Solicitação aceita, aguardando processamento |
+| `processing` | Pelo menos um worker já respondeu; aguardando consolidação final |
+| `completed` | Ambos os workers responderam com os dados necessários para consolidar o resultado |
+
+### Persistência opcional
+
+A persistência é controlada por um parâmetro da requisição. Quando habilitada, o backend grava o registro no PostgreSQL e ele aparece no histórico. Quando desabilitada, o backend mantém apenas um estado transitório em memória para sustentar o WebSocket até o fim do processamento — nenhum dado é gravado em banco e a solicitação não aparece no histórico.
+
+Consulte os contratos da API em [`/api/docs`](http://localhost:8000/api/docs) para o nome exato do parâmetro e os valores aceitos.
+
+### O que vai para o histórico
+
+A página de histórico mostra apenas solicitações persistidas no banco. Solicitações transitórias continuam acessíveis apenas durante o processamento em tempo real e não são recuperáveis após o encerramento da conexão WebSocket.
 
 ## Mensageria e realtime
+
+Esta seção descreve a integração do backend com Kafka e WebSocket.
 
 Mensagem publicada no tópico de entrada:
 
@@ -213,16 +206,24 @@ Mensagem publicada no tópico de entrada:
 
 Resultados consumidos:
 
-- processor interno publica `prediction`
-- processor LLM publica `prediction`, `productive_category`, `summary` e `suggested_response`
+- o processor interno publica `prediction`
+- o processor LLM publica `prediction`, `productive_category`, `summary` e `suggested_response`
 
 Quando um resultado chega:
 
-- o repository atualiza o registro correspondente
-- o hub envia evento de status aos clientes conectados
-- quando a solicitação fica completa, o hub envia o payload final de resultado com classificação, categoria produtiva, resumo e resposta sugerida
+| Etapa | O que acontece |
+| --- | --- |
+| Atualização de estado | O repository (banco) ou o estado transitório (memória) é atualizado conforme o modo de persistência |
+| Status | O hub envia evento de status aos clientes conectados |
+| Resultado | Quando há dados suficientes, o hub envia o payload de resultado |
+
+### Comportamento com falha parcial
+
+Se apenas um worker responder, o backend atualiza o estado para `processing`, mas não emite um resultado final automaticamente. O fluxo só é concluído quando os dois conjuntos de dados necessários foram recebidos. Não há timeout de consolidação implementado hoje.
 
 ## Padrões de implementação
+
+Esta seção resume decisões importantes do código atual.
 
 - tudo relevante é assíncrono
 - dependências concretas ficam fora dos use cases
@@ -233,16 +234,48 @@ Quando um resultado chega:
 
 ## Testes
 
+Esta seção descreve a cobertura atual disponível no backend.
+
 Cobertura atual:
 
-- `tests/unit/value_objects/`: validações dos value objects de e-mail e health
-- `tests/unit/test_email_text_normalization.py`: normalização aplicada ao conteúdo documental antes da fila
+| Caminho | O que cobre |
+| --- | --- |
+| `tests/unit/value_objects/` | Validações dos value objects de e-mail e health |
+| `tests/unit/test_email_text_normalization.py` | Normalização do conteúdo textual antes da publicação na fila |
 
-Estado atual:
+Lacunas conhecidas:
 
-- `tests/integration/` existe, mas ainda não cobre o fluxo HTTP/Kafka/WebSocket
+- use cases de aplicação não têm cobertura unitária ainda
+- publisher Kafka e repository não têm testes isolados
+- extração de PDF não tem testes dedicados
+- `tests/integration/` existe mas ainda não cobre o fluxo HTTP/Kafka/WebSocket completo
+
+## Ambiente
+
+Esta seção lista as variáveis de ambiente consumidas pelo backend.
+
+| Variável | Descrição |
+| --- | --- |
+| `APP_NAME` | Nome da aplicação exibido no OpenAPI |
+| `API_PREFIX` | Prefixo de todas as rotas (ex: `/api`) |
+| `BACKEND_HOST` | Host em que o uvicorn escuta |
+| `BACKEND_PORT` | Porta em que o uvicorn escuta |
+| `DATABASE_URL` | URL de conexão com o PostgreSQL (formato asyncpg) |
+| `MAX_TEXT_LENGTH` | Limite de caracteres aceito após extração do conteúdo; exceder retorna `HTTP 422` |
+| `CORS_ORIGINS` | Origens permitidas para CORS |
+| `CORS_ORIGIN_REGEX` | Regex adicional para origens permitidas em CORS |
+| `KAFKA_BOOTSTRAP_SERVERS` | Endereço do broker Kafka |
+| `KAFKA_EMAIL_REQUEST_TOPIC` | Tópico de publicação das solicitações |
+| `KAFKA_INTERNAL_RESULT_TOPIC` | Tópico de consumo dos resultados do processor interno |
+| `KAFKA_GPT_RESULT_TOPIC` | Tópico de consumo dos resultados do processor LLM |
+
+Consulte `.env.local.example` na raiz do projeto para os valores padrão e demais variáveis de consumer group.
 
 ## Execução
+
+Esta seção lista o modo básico de instalação, execução e teste do backend.
+
+> **Pré-requisito:** PostgreSQL e Kafka precisam estar disponíveis e configurados nas variáveis de ambiente antes de iniciar o backend. Sem essas dependências, o serviço não sobe. O caminho mais simples para subir o ambiente completo é via Docker — consulte o [`README.md`](../README.md) na raiz do projeto.
 
 Instalar dependências:
 
@@ -250,10 +283,11 @@ Instalar dependências:
 pip install -r backend/requirements.txt
 ```
 
-Rodar localmente:
+Rodar localmente (com `.env.local` configurado na raiz):
 
 ```bash
 cd backend
+export $(grep -v '^#' ../.env.local | xargs)
 PYTHONPATH=. uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
