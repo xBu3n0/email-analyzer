@@ -10,7 +10,7 @@ Para um resumo operacional curto voltado a agentes e contribuidores, consulte `A
 
 - [Visão geral](#visão-geral)
 - [Documentação por serviço](#documentação-por-serviço)
-- [Arquitetura atual](#arquitetura-atual)
+- [Arquitetura](#arquitetura)
 - [Estado atual do produto](#estado-atual-do-produto)
 - [Decisão sobre autenticação](#decisão-sobre-autenticação)
 - [Contratos principais](#contratos-principais)
@@ -21,10 +21,9 @@ Para um resumo operacional curto voltado a agentes e contribuidores, consulte `A
 - [Execução local](#execução-local)
 - [Execução com Docker](#execução-com-docker)
 - [Containers e compose](#containers-e-compose)
-- [TLS e Nginx](#tls-e-nginx)
+- [Acesso com Docker](#acesso-com-docker)
 - [AKHQ](#akhq)
 - [CI e deploy](#ci-e-deploy)
-- [Próximos passos naturais](#próximos-passos-naturais)
 
 ## Visão geral
 
@@ -35,13 +34,12 @@ Para um resumo operacional curto voltado a agentes e contribuidores, consulte `A
 | `internal-email-processor/` | Worker Kafka reservado ao processor interno de classificação de e-mails |
 | `llm-email-processor/` | Worker Kafka que usa uma API OpenAI-compatible para gerar classificação, resumo e resposta sugerida |
 | `model/` | Workspace offline para análise, estudo, treinamento e testes dos modelos candidatos ao `internal-email-processor` |
-| `nginx/` | Proxy reverso e TLS para os fluxos Docker |
-| `scripts/` | Utilitários para gerar ambiente, certificados e subir a stack local/Docker |
+| `nginx/` | Configuração de acesso da stack Docker |
+| `scripts/` | Utilitários para gerar ambiente e subir a stack |
 
 | Acesso | URL |
 | --- | --- |
 | Ambiente publicado | `https://mbueno.xyz/` |
-| Infraestrutura de visualização | deploy em instância Amazon EC2 na AWS |
 
 ## Documentação por serviço
 
@@ -53,7 +51,7 @@ Para um resumo operacional curto voltado a agentes e contribuidores, consulte `A
 | Processor LLM | código e configuração em [`llm-email-processor/README.md`](/home/bueno/github/desafio-autou/llm-email-processor/README.md) |
 | Workspace de modelos | [`model/README.md`](/home/bueno/github/desafio-autou/model/README.md) |
 
-## Arquitetura atual
+## Arquitetura
 
 | Etapa | Fluxo |
 | --- | --- |
@@ -245,8 +243,8 @@ Script:
 | Tópico | Detalhe |
 | --- | --- |
 | O que o script faz | exige `.env.local`; cria `backend/.venv` se necessário; instala dependências Python se necessário; instala dependências do frontend se `node_modules` não existir; sobe FastAPI com `uvicorn --reload` e Vite em modo dev |
-| Endpoints locais | frontend: `http://localhost:5173`; backend: `http://localhost:8000`; docs: `http://localhost:8000/api/docs`; health: `http://localhost:8000/health` |
-| Importante | `run-local.sh` não sobe PostgreSQL, Kafka, AKHQ, Nginx nem os workers; para o fluxo completo fora do Docker, você precisa ter essas dependências rodando separadamente e alinhadas com `.env.local`; para a experiência completa, o caminho recomendado é Docker |
+| Endpoints locais | frontend: `http://localhost:5173`; backend: `http://localhost:8000`; docs: `http://localhost:8000/api/docs` |
+| Importante | `run-local.sh` não sobe as dependências da stack completa; para a experiência completa, o caminho recomendado é Docker |
 
 ## Execução com Docker
 
@@ -273,8 +271,8 @@ Antes da primeira execução Docker:
 
 | Arquivo | Uso | Serviços | Características |
 | --- | --- | --- | --- |
-| `compose.dev.yml` | Stack de desenvolvimento com hot reload | `postgres`, `kafka`, `akhq`, `internal-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | backend com `uvicorn --reload`; frontend com Vite dev server; bind mount de `backend/` e `frontend/`; Nginx roteando `/api/*` para o backend e demais requests para o frontend |
-| `compose.yml` | Stack estilo produção | `postgres`, `kafka`, `akhq`, `internal-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | backend sem `--reload`; frontend servido por imagem de produção; Nginx termina TLS e expõe `80` e `443` |
+| `compose.dev.yml` | Stack de desenvolvimento com hot reload | `postgres`, `kafka`, `akhq`, `internal-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | recomendado para desenvolvimento local |
+| `compose.yml` | Stack estilo produção | `postgres`, `kafka`, `akhq`, `internal-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | útil para validar o ambiente mais próximo do deploy |
 
 Os compose files também aplicam limites de memória por container via `.env.docker`. As configurações de exemplo foram usadas para rodar a stack em uma instância Amazon EC2 da AWS com 2 GB de RAM.
 
@@ -292,18 +290,15 @@ Os compose files também aplicam limites de memória por container via `.env.doc
 | `FRONTEND_DEV_MEMORY_LIMIT` | `384m` |
 | `NGINX_MEMORY_LIMIT` | `64m` |
 
-## TLS e Nginx
-
-O Nginx é usado apenas nos fluxos Docker.
+## Acesso com Docker
 
 | Aspecto | Detalhe |
 | --- | --- |
-| Escuta | `80` com redirecionamento para `443` |
-| TLS | Termina TLS com certificado local |
-| Proxy HTTP | Encaminha `/api/*` para o backend |
-| Proxy frontend | Encaminha o restante para o frontend |
-| WebSocket | Suporta upgrade para WebSocket |
-| Hosts adicionais | `https://akhq.<host>` para AKHQ |
+| Host padrão | redireciona para `https://web.<host>` |
+| Frontend | `https://web.<host>` acessa o frontend |
+| API | `https://api.<host>` acessa o backend |
+| Caminho API | `https://web.<host>/api/*` também pode ser usado para acessar o backend |
+| AKHQ | `https://akhq.<host>` |
 
 Gerar certificado local:
 
@@ -323,7 +318,7 @@ O projeto inclui `AKHQ` nos compose files para inspecionar Kafka localmente.
 
 | Item | Valor |
 | --- | --- |
-| Porta padrão | `http://localhost:8080` |
+| Via Nginx | `https://akhq.<host>` |
 
 ## CI e deploy
 
@@ -332,10 +327,3 @@ O projeto inclui `AKHQ` nos compose files para inspecionar Kafka localmente.
 | Workflows em `.github/workflows` | `ci.yml`: executa testes backend e build do frontend; `deploy-aws-ec2.yml`: conecta em uma instância Amazon EC2 na AWS, executa `git pull` no projeto já provisionado e reinicia os containers |
 | Visualização publicada | a aplicação exposta em `https://mbueno.xyz/` é servida a partir desse deploy em EC2 |
 | Secrets exigidos no deploy | `AWS_EC2_HOST`, `AWS_EC2_USER`, `AWS_EC2_SSH_KEY`, `AWS_ENV_DOCKER`, `AWS_APP_DIR` |
-
-## Próximos passos naturais
-
-- substituir a heurística atual do `internal-email-processor` pela implementação clássica final, se esse processor permanecer no pipeline
-- decidir o papel da pasta `model/` no pipeline final
-- adicionar autenticação e controle de acesso se o sistema deixar de ser ambiente local/demo
-- expandir testes de integração para cobrir Kafka, banco e WebSocket
