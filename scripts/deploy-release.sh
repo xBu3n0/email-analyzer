@@ -33,6 +33,8 @@ set -a
 source .env.docker
 set +a
 
+DEPLOY_DNS="${DEPLOY_DNS:-${AWS_EC2_HOST:-${NGINX_SERVER_NAME:-}}}"
+
 CERT_PATH="${TLS_CERT_PATH:-./nginx/certs/localhost.crt}"
 KEY_PATH="${TLS_KEY_PATH:-./nginx/certs/localhost.key}"
 
@@ -40,7 +42,7 @@ CERT_ABS_PATH="${PWD}/${CERT_PATH#./}"
 KEY_ABS_PATH="${PWD}/${KEY_PATH#./}"
 
 if [[ ! -f "$CERT_ABS_PATH" || ! -f "$KEY_ABS_PATH" ]]; then
-  ./scripts/generate-certs.sh
+  ./scripts/generate-certs.sh "$DEPLOY_DNS"
 fi
 
 ./scripts/run-container.sh prod restart

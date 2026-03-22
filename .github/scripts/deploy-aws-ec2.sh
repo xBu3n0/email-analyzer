@@ -44,7 +44,7 @@ scp "${SSH_OPTIONS[@]}" "$ENV_FILE_PATH" \
   "$AWS_EC2_USER@$AWS_EC2_HOST:/tmp/desafio-autou.env.docker"
 
 ssh "${SSH_OPTIONS[@]}" "$AWS_EC2_USER@$AWS_EC2_HOST" \
-  "APP_DIR='$APP_DIR' bash -s" <<'EOF'
+  "APP_DIR='$APP_DIR' DEPLOY_DNS='$AWS_EC2_HOST' AWS_EC2_HOST='$AWS_EC2_HOST' bash -s" <<'EOF'
 set -euo pipefail
 
 APP_DIR="${APP_DIR/__REMOTE_HOME__/$HOME}"

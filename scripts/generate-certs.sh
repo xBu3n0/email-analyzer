@@ -19,7 +19,7 @@ if ! command -v openssl >/dev/null 2>&1; then
   exit 1
 fi
 
-SERVER_NAME="${NGINX_SERVER_NAME:-localhost}"
+SERVER_NAME="${1:-${DEPLOY_DNS:-${AWS_EC2_HOST:-${NGINX_SERVER_NAME:-localhost}}}}"
 CERT_PATH="${TLS_CERT_PATH:-./nginx/certs/localhost.crt}"
 KEY_PATH="${TLS_KEY_PATH:-./nginx/certs/localhost.key}"
 
