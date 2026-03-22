@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  AlertCircle,
   Check,
   ChevronDown,
   Copy,
@@ -37,8 +38,7 @@ interface AnalysisResultPanelProps {
   result: AnalysisResponse | null;
   displayedContent: string | null;
   contentToShow: string;
-  isContentExpanded: boolean;
-  onToggleContent: () => void;
+  error: string | null;
 }
 
 export function AnalysisResultPanel({
@@ -48,8 +48,7 @@ export function AnalysisResultPanel({
   result,
   displayedContent,
   contentToShow,
-  isContentExpanded,
-  onToggleContent,
+  error,
 }: AnalysisResultPanelProps) {
   const { messages } = useI18n();
   const { resolveClassificationLabel } = useClassificationPresentation();
@@ -143,7 +142,27 @@ export function AnalysisResultPanel({
       ) : null}
 
       <AnimatePresence initial={false} mode="wait">
-        {acceptedRequest && !result ? (
+        {acceptedRequest && !result && error ? (
+          <PanelSurface
+            as={motion.div}
+            key="analysis-error"
+            {...RESULT_PANEL_TRANSITION}
+            className="mx-auto max-w-2xl space-y-3 text-center"
+          >
+            <SectionHeading
+              align="center"
+              description={messages.analyzer.streamErrorDescription}
+              icon={AlertCircle}
+              title={messages.analyzer.streamErrorTitle}
+            />
+            <div className="flex items-center justify-center gap-3 rounded-2xl border border-red-300/70 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/80 dark:bg-red-950/40 dark:text-red-300">
+              <AlertCircle className="h-5 w-5" />
+              <span className="font-medium">{error}</span>
+            </div>
+          </PanelSurface>
+        ) : null}
+
+        {acceptedRequest && !result && !error ? (
           <PanelSurface
             as={motion.div}
             key="analysis-stream"

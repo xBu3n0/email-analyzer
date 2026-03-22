@@ -1,3 +1,4 @@
+import type { ProductiveCategory } from "@/api";
 import { useI18n } from "@/i18n/use-i18n";
 import { useProductiveCategoryPresentation } from "@/hooks/use-productive-category-presentation";
 
@@ -8,7 +9,7 @@ export function useClassificationPresentation() {
 
   const resolveClassificationLabel = (
     value: boolean | null,
-    productiveCategory: string | null = null,
+    productiveCategory: ProductiveCategory | null = null,
   ) => {
     if (value === null) {
       return messages.analyzer.unknown;

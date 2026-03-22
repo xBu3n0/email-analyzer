@@ -53,6 +53,29 @@ export type InputMode = (typeof INPUT_MODES)[number];
 export const REQUEST_SOURCE_TYPES = ["pdf", "txt", "raw"] as const;
 export type RequestSourceType = (typeof REQUEST_SOURCE_TYPES)[number];
 
+export const QUEUE_STATUSES = ["pending", "processing", "completed"] as const;
+export type QueueStatus = (typeof QUEUE_STATUSES)[number];
+
+export const PRODUCTIVE_CATEGORIES = [
+  "meeting",
+  "task",
+  "follow_up",
+  "project",
+  "request",
+  "finance",
+  "hiring",
+  "support",
+  "administrative",
+] as const;
+export type ProductiveCategory = (typeof PRODUCTIVE_CATEGORIES)[number];
+
+export const ANALYSIS_PROVIDERS = [
+  "internal",
+  "gpt",
+  "internal+gpt",
+] as const;
+export type AnalysisProvider = (typeof ANALYSIS_PROVIDERS)[number];
+
 export const API_PATHS = {
   emailRequests: "/email-requests",
   emailRequestUploads: "/email-requests/upload",
@@ -63,6 +86,8 @@ export const ANALYSIS_SOCKET = {
   requestIdToken: "{requestId}",
   urlTemplate: "/api/ws/{requestId}",
 } as const;
+
+export const ANALYSIS_STREAM_TIMEOUT_MS = 10_000;
 
 export const PAGE_ROUTE_MARKERS = {
   index: "index",

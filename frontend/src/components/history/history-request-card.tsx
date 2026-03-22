@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, ChevronDown, Copy } from "lucide-react";
 
-import { EmailRequestHistoryItem } from "@/api";
+import type { EmailRequestHistoryItem, QueueStatus } from "@/api";
 import { MonospaceContent } from "@/components/page/monospace-content";
 import { Button } from "@/components/ui/button";
 import { useClassificationPresentation } from "@/hooks/use-classification-presentation";
@@ -46,7 +46,7 @@ export function HistoryRequestCard({
         processing: messages.history.processingStatus,
         completed: messages.history.completedStatus,
       } as const
-    )[item.status as "pending" | "processing" | "completed"] ?? item.status;
+    )[item.status as QueueStatus] ?? item.status;
 
   useEffect(() => {
     if (!hasCopiedSuggestedResponse) {

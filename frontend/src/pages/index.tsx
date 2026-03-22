@@ -48,7 +48,6 @@ export default function IndexPage() {
   );
   const [result, setResult] = useState<AnalysisResponse | null>(null);
   const [displayedContent, setDisplayedContent] = useState<string | null>(null);
-  const [isContentExpanded, setIsContentExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [analysisPhase, setAnalysisPhase] =
@@ -74,7 +73,6 @@ export default function IndexPage() {
     setStreamEvent(null);
     setResult(null);
     setDisplayedContent(null);
-    setIsContentExpanded(false);
     setIsSubmitting(true);
     setAnalysisPhase("connecting");
 
@@ -132,6 +130,7 @@ export default function IndexPage() {
       }
 
       setResult(null);
+      setAnalysisPhase(null);
       setError(
         requestError instanceof Error
           ? requestError.message || messages.analyzer.liveStreamError
@@ -176,7 +175,6 @@ export default function IndexPage() {
           setStreamEvent(null);
           setResult(null);
           setDisplayedContent(null);
-          setIsContentExpanded(false);
           setAnalysisPhase(null);
           setIsSubmitting(false);
         }}
@@ -193,8 +191,7 @@ export default function IndexPage() {
         analysisPhase={analysisPhase}
         contentToShow={contentToShow}
         displayedContent={displayedContent}
-        isContentExpanded={isContentExpanded}
-        onToggleContent={() => setIsContentExpanded((current) => !current)}
+        error={error}
         result={result}
         streamEvent={streamEvent}
       />

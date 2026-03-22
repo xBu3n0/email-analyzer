@@ -63,6 +63,9 @@ const enMessages = {
     waitingForResult: "Request accepted. Waiting for the analysis queue...",
     processingResult: "Analysis in progress. Waiting for the result...",
     liveStreamError: "Unable to receive the analysis result.",
+    streamErrorTitle: "Analysis error",
+    streamErrorDescription:
+      "The live analysis stream stopped before the final result was delivered.",
     analyzeButton: "Analyze email",
     openHistory: "View history",
     resultTitle: "Analysis result",
@@ -250,6 +253,9 @@ export const translations: Record<Locale, Messages> = {
       waitingForResult: "Solicitação aceita. Aguardando na fila de análise...",
       processingResult: "Análise em andamento. Aguarde o resultado...",
       liveStreamError: "Não foi possível receber o resultado da análise.",
+      streamErrorTitle: "Erro na análise",
+      streamErrorDescription:
+        "O stream da análise foi encerrado antes da entrega do resultado final.",
       analyzeButton: "Analisar e-mail",
       openHistory: "Ver histórico",
       resultTitle: "Resultado da análise",

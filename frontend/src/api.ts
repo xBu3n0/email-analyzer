@@ -1,5 +1,23 @@
-import { ANALYSIS_SOCKET, API_PATHS, RequestSourceType } from "@/config/app";
+import {
+  ANALYSIS_PROVIDERS,
+  ANALYSIS_SOCKET,
+  ANALYSIS_STREAM_TIMEOUT_MS,
+  API_PATHS,
+  PRODUCTIVE_CATEGORIES,
+  QUEUE_STATUSES,
+  RequestSourceType,
+} from "@/config/app";
 import { requestJson, requestVoid } from "@/lib/request";
+
+export type QueueStatus = (typeof QUEUE_STATUSES)[number];
+export type ProductiveCategory = (typeof PRODUCTIVE_CATEGORIES)[number];
+export type AnalysisProvider = (typeof ANALYSIS_PROVIDERS)[number];
+export type AnalysisStreamStatus =
+  | QueueStatus
+  | "queued"
+  | "running"
+  | "started"
+  | "done";
 
 interface RequestOptions {
   fallbackMessage?: string;
@@ -11,7 +29,7 @@ export interface EmailRequestAccepted {
   topic: string;
   source_type: RequestSourceType;
   character_count: number;
-  status: string;
+  status: QueueStatus;
   filename: string | null;
 }
 
@@ -22,13 +40,13 @@ export interface AnalysisResponse {
   filename: string | null;
   character_count: number;
   productive: boolean;
-  productive_category: string | null;
+  productive_category: ProductiveCategory | null;
   score: number;
   internal_prediction: boolean | null;
   gpt_prediction: boolean | null;
   summary: string;
   suggested_response: string;
-  provider: string;
+  provider: AnalysisProvider;
   extracted_text_preview: string;
 }
 
@@ -36,15 +54,15 @@ export interface EmailRequestHistoryItem {
   request_id: string;
   created_at: string;
   topic: string;
-  status: string;
+  status: QueueStatus;
   source_type: RequestSourceType;
   filename: string | null;
   character_count: number;
   internal_prediction: boolean | null;
   gpt_prediction: boolean | null;
   productive: boolean | null;
-  productive_category: string | null;
-  provider: string | null;
+  productive_category: ProductiveCategory | null;
+  provider: AnalysisProvider | null;
   email_content: string;
   extracted_text_preview: string;
   summary: string | null;
@@ -68,7 +86,7 @@ export type AnalysisStreamPhase =
 export interface AnalysisStreamStatusEvent {
   type: "status";
   request_id: string;
-  status: string;
+  status: AnalysisStreamStatus;
   message?: string | null;
 }
 
@@ -80,13 +98,13 @@ export interface AnalysisStreamResultEvent {
   filename: string | null;
   character_count: number;
   productive: boolean;
-  productive_category: string | null;
+  productive_category: ProductiveCategory | null;
   score: number;
   internal_prediction: boolean | null;
   gpt_prediction: boolean | null;
   summary: string;
   suggested_response: string;
-  provider: string;
+  provider: AnalysisProvider;
   extracted_text_preview: string;
 }
 
@@ -94,6 +112,7 @@ export interface AnalysisStreamErrorEvent {
   type: "error";
   request_id?: string;
   detail: string;
+  code?: string | null;
 }
 
 export type AnalysisStreamEvent =
@@ -116,6 +135,18 @@ const analysisSocketStatusPhases = {
   completed: "completed",
   done: "completed",
 } as const satisfies Record<string, AnalysisStreamPhase>;
+
+function isProductiveCategory(value: string): value is ProductiveCategory {
+  return PRODUCTIVE_CATEGORIES.includes(value as ProductiveCategory);
+}
+
+function isAnalysisProvider(value: string): value is AnalysisProvider {
+  return ANALYSIS_PROVIDERS.includes(value as AnalysisProvider);
+}
+
+function toAnalysisStreamStatus(status: string): AnalysisStreamStatus {
+  return status as AnalysisStreamStatus;
+}
 
 function toRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null
@@ -182,7 +213,12 @@ function toAnalysisResponse(
       filename: readString(candidate, "filename"),
       character_count: readNumber(candidate, "character_count") ?? 0,
       productive,
-      productive_category: readString(candidate, "productive_category"),
+      productive_category: (() => {
+        const productiveCategory = readString(candidate, "productive_category");
+        return productiveCategory && isProductiveCategory(productiveCategory)
+          ? productiveCategory
+          : null;
+      })(),
       score,
       internal_prediction:
         candidate.internal_prediction === null ||
@@ -196,7 +232,10 @@ function toAnalysisResponse(
           : null,
       summary,
       suggested_response: readString(candidate, "suggested_response") ?? "",
-      provider: readString(candidate, "provider") ?? "stream",
+      provider: (() => {
+        const provider = readString(candidate, "provider");
+        return provider && isAnalysisProvider(provider) ? provider : "internal";
+      })(),
       extracted_text_preview:
         readString(candidate, "extracted_text_preview") ?? "",
     };
@@ -232,6 +271,7 @@ function parseAnalysisStreamEvent(
       type: "error",
       request_id: readString(record, "request_id") ?? requestId,
       detail: errorDetail,
+      code: readString(record, "code"),
     };
   }
 
@@ -244,7 +284,7 @@ function parseAnalysisStreamEvent(
   return {
     type: "status",
     request_id: readString(record, "request_id") ?? requestId,
-    status,
+    status: toAnalysisStreamStatus(status),
     message: readString(record, "message"),
   };
 }
@@ -314,7 +354,20 @@ export function waitForAnalysisResult(
 
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(buildAnalysisSocketUrl(requestId));
+    const timeoutMessage = "The analysis timed out after 10 seconds.";
     let settled = false;
+    const timeoutId = window.setTimeout(() => {
+      const timeoutEvent: AnalysisStreamErrorEvent = {
+        type: "error",
+        request_id: requestId,
+        detail: timeoutMessage,
+        code: "timeout",
+      };
+
+      callbacks?.onEvent?.(timeoutEvent);
+      socket.close();
+      finalize(() => reject(new Error(timeoutMessage)));
+    }, ANALYSIS_STREAM_TIMEOUT_MS);
 
     const finalize = (action: () => void) => {
       if (settled) {
@@ -322,6 +375,8 @@ export function waitForAnalysisResult(
       }
 
       settled = true;
+      window.clearTimeout(timeoutId);
+      callbacks?.signal?.removeEventListener("abort", abortListener);
       action();
     };
 
@@ -388,8 +443,6 @@ export function waitForAnalysisResult(
     });
 
     socket.addEventListener("close", (event) => {
-      callbacks?.signal?.removeEventListener("abort", abortListener);
-
       if (!settled && !event.wasClean) {
         finalize(() =>
           reject(
