@@ -8,7 +8,12 @@ import reactRefresh from "eslint-plugin-react-refresh";
 
 export default [
   {
-    ignores: ["dist", "node_modules", "*.tsbuildinfo"],
+    ignores: [
+      "dist",
+      "node_modules",
+      "*.tsbuildinfo",
+      "src/components/ui/**/*",
+    ],
   },
   js.configs.recommended,
   {
@@ -33,9 +38,13 @@ export default [
       "react-refresh": reactRefresh,
     },
     rules: {
+      "no-undef": "off",
       ...tseslint.configs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
-      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      "react-refresh/only-export-components": [
+        "warn",
+        { allowConstantExport: true },
+      ],
     },
   },
   prettierConfig,
