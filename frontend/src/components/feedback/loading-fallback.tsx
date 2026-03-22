@@ -18,10 +18,7 @@ export function LoadingFallback({
   return (
     <motion.div
       animate={{ opacity: 1, y: 0 }}
-      className={cn(
-        "rounded-[1.5rem] border border-dashed border-border bg-secondary/20 p-6",
-        className,
-      )}
+      className={cn("app-panel-dashed bg-secondary/20 p-6", className)}
       initial={{ opacity: 0, y: 10 }}
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
     >
@@ -40,7 +37,7 @@ export function LoadingFallback({
             key={`${description}-${index}`}
             animate={{ opacity: [0.28, 0.6, 0.28], x: [0, 2, 0] }}
             className={cn(
-              "h-3 rounded-full bg-gradient-to-r from-primary/10 via-primary/25 to-primary/10",
+              "h-3 rounded-full bg-primary/15",
               widths[index % widths.length],
             )}
             transition={{

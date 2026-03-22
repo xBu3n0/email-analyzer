@@ -3,6 +3,7 @@ import { Layers3 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { LanguageToggle } from "@/components/app/language-toggle";
+import { PrimaryIconBadge } from "@/components/page/primary-icon-badge";
 import { SiteFooter } from "@/components/app/site-footer";
 import { ThemeToggle } from "@/components/app/theme-toggle";
 import { useI18n } from "@/i18n/use-i18n";
@@ -16,15 +17,13 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <main className="flex min-h-screen flex-col transition-colors">
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/86 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur-xl">
         <div className="container">
           <div className="flex flex-col gap-4 py-4 md:flex-row md:items-center md:justify-between">
             <Link className="flex min-w-0 items-center gap-3" to="/">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/12 text-primary">
-                <Layers3 className="h-5 w-5" />
-              </div>
+              <PrimaryIconBadge icon={Layers3} />
               <div className="min-w-0 space-y-1">
-                <p className="text-md font-semibold uppercase tracking-[0.2em] text-primary">
+                <p className="text-sm font-semibold uppercase tracking-wider text-primary">
                   {messages.shell.brand}
                 </p>
                 <p className="text-sm text-muted-foreground">

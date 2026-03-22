@@ -1,8 +1,12 @@
 import { motion } from "framer-motion";
 
 import { EmailRequestHistoryItem } from "@/api";
-import { StatusChip } from "@/components/page/status-chip";
+import { LabeledContentCard } from "@/components/page/labeled-content-card";
+import { MonospaceContent } from "@/components/page/monospace-content";
+import { PanelSurface } from "@/components/page/panel-surface";
+import { StatusChipGrid } from "@/components/page/status-chip-grid";
 import { Button } from "@/components/ui/button";
+import { useClassificationPresentation } from "@/hooks/use-classification-presentation";
 import { useI18n } from "@/i18n/use-i18n";
 import { cn } from "@/lib/utils";
 
@@ -16,33 +20,40 @@ const HISTORY_ITEM_TRANSITION = {
 interface HistoryRequestCardProps {
   item: EmailRequestHistoryItem;
   isDeleting: boolean;
-  resolveHeadline: (
-    item: EmailRequestHistoryItem,
-    emptyLabel: string,
-  ) => string;
-  resolveStatusLabel: (status: string) => string;
-  resolveClassificationLabel: (value: boolean | null) => string;
-  resolveClassificationTone: (value: boolean | null) => string;
   onDelete: (requestId: string) => void;
 }
 
 export function HistoryRequestCard({
   item,
   isDeleting,
-  resolveHeadline,
-  resolveStatusLabel,
-  resolveClassificationLabel,
-  resolveClassificationTone,
   onDelete,
 }: HistoryRequestCardProps) {
   const { formatDate, messages } = useI18n();
+  const { resolveClassificationLabel, resolveClassificationTone } =
+    useClassificationPresentation();
+  const headlineCandidates = [
+    item.filename,
+    item.summary,
+    item.email_content.trim().split("\n")[0],
+  ];
+  const headline =
+    headlineCandidates.find((value) => value && value.trim()) ??
+    messages.history.untitledRequest;
+  const statusLabel =
+    (
+      {
+        pending: messages.history.pendingStatus,
+        processing: messages.history.processingStatus,
+        completed: messages.history.completedStatus,
+      } as const
+    )[item.status as "pending" | "processing" | "completed"] ?? item.status;
 
   return (
     <motion.article
       layout
       {...HISTORY_ITEM_TRANSITION}
       className={cn(
-        "space-y-5 rounded-[1.75rem] border border-border/70 bg-background/70 p-5",
+        "space-y-5 rounded-3xl border border-border/70 bg-background/70 p-5",
         isDeleting && "pointer-events-none opacity-70",
       )}
     >
@@ -50,11 +61,9 @@ export function HistoryRequestCard({
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-lg font-semibold text-foreground">
-              {resolveHeadline(item, messages.history.untitledRequest)}
+              {headline}
             </h2>
-            <span className="rounded-full border border-border/70 bg-secondary/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              {resolveStatusLabel(item.status)}
-            </span>
+            <span className="app-status-badge">{statusLabel}</span>
           </div>
           <p className="text-sm text-muted-foreground">
             {formatDate(item.created_at)} ·{" "}
@@ -87,58 +96,61 @@ export function HistoryRequestCard({
         </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-3">
-        <StatusChip
-          label={messages.history.internalClassification}
-          toneClassName={resolveClassificationTone(item.internal_prediction)}
-          value={resolveClassificationLabel(item.internal_prediction)}
-        />
-        <StatusChip
-          label={messages.history.gptClassification}
-          toneClassName={resolveClassificationTone(item.gpt_prediction)}
-          value={resolveClassificationLabel(item.gpt_prediction)}
-        />
-        <StatusChip
-          label={messages.history.finalClassification}
-          toneClassName={resolveClassificationTone(item.productive)}
-          value={resolveClassificationLabel(item.productive)}
-        />
-      </div>
+      <StatusChipGrid
+        className="grid gap-3 lg:grid-cols-3"
+        items={[
+          {
+            label: messages.history.internalClassification,
+            toneClassName: resolveClassificationTone(item.internal_prediction),
+            value: resolveClassificationLabel(item.internal_prediction),
+          },
+          {
+            label: messages.history.gptClassification,
+            toneClassName: resolveClassificationTone(item.gpt_prediction),
+            value: resolveClassificationLabel(item.gpt_prediction),
+          },
+          {
+            label: messages.history.finalClassification,
+            toneClassName: resolveClassificationTone(item.productive),
+            value: resolveClassificationLabel(item.productive),
+          },
+        ]}
+      />
 
       {item.summary || item.suggested_response ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <section className="space-y-2 rounded-[1.5rem] border border-border/70 bg-card/60 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              {messages.analyzer.summary}
-            </p>
-            <p className="text-sm leading-7 text-foreground">
-              {item.summary ?? messages.history.noResponse}
-            </p>
-          </section>
+          <LabeledContentCard
+            className="app-panel-card text-left"
+            label={messages.analyzer.summary}
+            labelClassName="text-sm"
+            value={item.summary ?? messages.history.noResponse}
+            valueClassName="text-sm leading-7"
+          />
 
-          <section className="space-y-2 rounded-[1.5rem] border border-border/70 bg-card/60 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              {messages.analyzer.suggestedResponse}
-            </p>
-            <pre className="whitespace-pre-wrap font-mono text-sm leading-7 text-foreground">
-              {item.suggested_response ?? messages.history.noResponse}
-            </pre>
-          </section>
+          <LabeledContentCard
+            className="app-panel-card text-left"
+            label={messages.analyzer.suggestedResponse}
+            labelClassName="text-sm"
+            value={
+              <MonospaceContent className="text-sm leading-7">
+                {item.suggested_response ?? messages.history.noResponse}
+              </MonospaceContent>
+            }
+            valueClassName="leading-normal"
+          />
         </div>
       ) : (
-        <div className="rounded-[1.5rem] border border-dashed border-border bg-card/50 p-4 text-sm text-muted-foreground">
-          {messages.history.noResponse}
-        </div>
+        <div className="app-panel-dashed">{messages.history.noResponse}</div>
       )}
 
-      <details className="group rounded-[1.5rem] border border-border/70 bg-card/50 p-4">
+      <PanelSurface as="details" className="group app-panel-card bg-card/50">
         <summary className="cursor-pointer list-none text-sm font-semibold text-foreground">
           {messages.history.originalContent}
         </summary>
-        <pre className="mt-4 max-h-80 overflow-auto whitespace-pre-wrap font-mono text-sm leading-7 text-muted-foreground">
+        <MonospaceContent className="mt-4 max-h-80 overflow-auto text-muted-foreground">
           {item.email_content}
-        </pre>
-      </details>
+        </MonospaceContent>
+      </PanelSurface>
     </motion.article>
   );
 }

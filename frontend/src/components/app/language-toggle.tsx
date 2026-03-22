@@ -23,7 +23,7 @@ export function LanguageToggle() {
             <button
               aria-pressed={locale === language}
               className={cn(
-                "px-0 py-0 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground transition hover:text-foreground",
+                "px-0 py-0 text-xs font-semibold tracking-wide text-muted-foreground transition hover:text-foreground",
                 locale === language && "text-primary",
               )}
               onClick={() => setLocale(language)}

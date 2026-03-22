@@ -16,7 +16,7 @@ export function EmptyStatePanel({
   return (
     <div
       className={cn(
-        "rounded-[1.5rem] border border-dashed border-border bg-background/55 p-8 text-center",
+        "app-panel-dashed bg-background/55 p-8 text-center",
         className,
       )}
     >

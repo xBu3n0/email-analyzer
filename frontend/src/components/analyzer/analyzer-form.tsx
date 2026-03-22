@@ -86,7 +86,7 @@ export function AnalyzerForm({
           <Label htmlFor="file">{messages.analyzer.fileLabel}</Label>
           <label
             htmlFor="file"
-            className="flex cursor-pointer flex-col gap-3 rounded-[1.75rem] border border-dashed border-border bg-secondary/35 p-6 transition hover:border-primary/60 hover:bg-accent/50"
+            className="flex cursor-pointer flex-col gap-3 rounded-3xl border border-dashed border-border bg-secondary/30 p-6 transition hover:border-primary/60 hover:bg-accent/50"
           >
             <span className="flex items-center gap-2 text-sm font-medium text-foreground">
               <FileText className="h-4 w-4 text-primary" />

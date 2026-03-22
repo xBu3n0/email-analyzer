@@ -29,11 +29,9 @@ export function SectionHeading({
         )}
       >
         {Icon ? <Icon className="h-5 w-5 shrink-0 text-primary" /> : null}
-        <p className="text-base font-semibold text-foreground">{title}</p>
+        <p className="app-title">{title}</p>
       </div>
-      {description ? (
-        <p className="text-sm text-muted-foreground">{description}</p>
-      ) : null}
+      {description ? <p className="app-description">{description}</p> : null}
     </div>
   );
 }

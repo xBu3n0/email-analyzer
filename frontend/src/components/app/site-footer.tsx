@@ -9,9 +9,9 @@ export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-border/70 bg-background/40">
       <div className="container py-6 sm:py-7">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center">
+        <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
           <div className="space-y-3">
-            <p className="text-lg font-semibold uppercase tracking-[0.22em] text-primary">
+            <p className="text-lg font-semibold uppercase tracking-wider text-primary">
               {messages.shell.brand}
             </p>
             <div className="space-y-2">
@@ -31,7 +31,7 @@ export function SiteFooter() {
           </div>
 
           <div className="space-y-3 lg:justify-self-end">
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-foreground">
+            <p className="text-sm font-semibold uppercase tracking-wide text-foreground">
               {messages.shell.footerContactTitle}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">

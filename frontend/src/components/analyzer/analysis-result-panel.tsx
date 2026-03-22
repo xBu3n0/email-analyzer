@@ -7,9 +7,13 @@ import {
   AnalysisStreamPhase,
   EmailRequestAccepted,
 } from "@/api";
+import { LabeledContentCard } from "@/components/page/labeled-content-card";
+import { MonospaceContent } from "@/components/page/monospace-content";
+import { PanelSurface } from "@/components/page/panel-surface";
 import { SectionHeading } from "@/components/page/section-heading";
-import { StatusChip } from "@/components/page/status-chip";
+import { StatusChipGrid } from "@/components/page/status-chip-grid";
 import { Button } from "@/components/ui/button";
+import { useClassificationPresentation } from "@/hooks/use-classification-presentation";
 import { useI18n } from "@/i18n/use-i18n";
 import { cn } from "@/lib/utils";
 
@@ -29,8 +33,6 @@ interface AnalysisResultPanelProps {
   contentToShow: string;
   isContentExpanded: boolean;
   onToggleContent: () => void;
-  resolveClassificationLabel: (value: boolean | null) => string;
-  resolveClassificationTone: (value: boolean | null) => string;
 }
 
 export function AnalysisResultPanel({
@@ -42,10 +44,10 @@ export function AnalysisResultPanel({
   contentToShow,
   isContentExpanded,
   onToggleContent,
-  resolveClassificationLabel,
-  resolveClassificationTone,
 }: AnalysisResultPanelProps) {
   const { messages } = useI18n();
+  const { resolveClassificationLabel, resolveClassificationTone } =
+    useClassificationPresentation();
 
   if (!acceptedRequest && !result) {
     return null;
@@ -53,8 +55,8 @@ export function AnalysisResultPanel({
 
   const resultIndex = Number(result?.productive ?? false);
   const resultToneClasses = [
-    "border-border bg-background/70 text-foreground",
-    "border-primary/25 bg-primary/12 text-foreground",
+    "app-result-hero border-border bg-background",
+    "app-result-hero border-primary/30 bg-accent",
   ] as const;
   const badgeLabels = [
     messages.analyzer.notProductiveBadge,
@@ -84,7 +86,7 @@ export function AnalysisResultPanel({
         : result?.summary || messages.analyzer.waitingSocketEvent;
 
   return (
-    <section className="space-y-5 rounded-[1.9rem] border border-border/70 bg-secondary/20 p-6 sm:p-7">
+    <section className="space-y-5 rounded-3xl border border-border/70 bg-secondary/20 p-6 sm:p-7">
       <SectionHeading
         align="center"
         description={messages.analyzer.resultDescription}
@@ -118,10 +120,11 @@ export function AnalysisResultPanel({
 
       <AnimatePresence initial={false} mode="wait">
         {acceptedRequest && !result ? (
-          <motion.div
+          <PanelSurface
+            as={motion.div}
             key="analysis-stream"
             {...RESULT_PANEL_TRANSITION}
-            className="mx-auto max-w-2xl space-y-3 rounded-[1.5rem] border border-border/70 bg-background/70 p-5 text-center"
+            className="mx-auto max-w-2xl space-y-3 text-center"
           >
             <SectionHeading
               align="center"
@@ -132,7 +135,7 @@ export function AnalysisResultPanel({
             <p className="text-sm leading-7 text-foreground">
               {latestStreamMessage}
             </p>
-          </motion.div>
+          </PanelSurface>
         ) : null}
 
         {result ? (
@@ -142,69 +145,64 @@ export function AnalysisResultPanel({
             className="mx-auto max-w-3xl space-y-4"
           >
             <div
-              className={cn(
-                "mx-auto max-w-xl rounded-full border px-5 py-3 text-center text-sm font-medium",
-                resultToneClasses[resultIndex],
-              )}
+              className={cn("mx-auto w-auto", resultToneClasses[resultIndex])}
             >
-              <span className="mr-2 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+              <p className="app-label mb-3">
                 {messages.analyzer.finalDecision}
-              </span>
-              {badgeLabels[resultIndex]}
-            </div>
-
-            <div className="grid gap-3 md:grid-cols-2">
-              <StatusChip
-                label={messages.analyzer.internalClassification}
-                toneClassName={resolveClassificationTone(
-                  result.internal_prediction,
-                )}
-                value={resolveClassificationLabel(result.internal_prediction)}
-              />
-              <StatusChip
-                label={messages.analyzer.gptClassification}
-                toneClassName={resolveClassificationTone(result.gpt_prediction)}
-                value={resolveClassificationLabel(result.gpt_prediction)}
-              />
-            </div>
-
-            <div className="space-y-2 rounded-[1.5rem] border border-border/70 bg-background/70 p-5 text-center">
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                {messages.analyzer.classification}
               </p>
-              <p className="text-base font-semibold text-foreground">
+              <p className="text-2xl font-semibold text-foreground sm:text-3xl">
+                {badgeLabels[resultIndex]}
+              </p>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
+                {messages.analyzer.classification}:{" "}
                 {classificationLabels[resultIndex]}
               </p>
             </div>
 
-            <div className="space-y-2 rounded-[1.5rem] border border-border/70 bg-background/70 p-5 text-center">
-              <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                {messages.analyzer.summary}
-              </p>
-              <p className="text-sm leading-7 text-foreground">
-                {result.summary}
-              </p>
-            </div>
+            <StatusChipGrid
+              items={[
+                {
+                  label: messages.analyzer.internalClassification,
+                  toneClassName: resolveClassificationTone(
+                    result.internal_prediction,
+                  ),
+                  value: resolveClassificationLabel(result.internal_prediction),
+                },
+                {
+                  label: messages.analyzer.gptClassification,
+                  toneClassName: resolveClassificationTone(
+                    result.gpt_prediction,
+                  ),
+                  value: resolveClassificationLabel(result.gpt_prediction),
+                },
+              ]}
+            />
 
-            <div className="space-y-3 rounded-[1.5rem] border border-border/70 bg-background/70 p-5">
+            <LabeledContentCard
+              className="app-panel-card"
+              label={messages.analyzer.summary}
+              value={result.summary}
+            />
+
+            <PanelSurface className="app-panel-card space-y-3">
               <SectionHeading
                 align="center"
                 description={messages.analyzer.suggestedResponseDescription}
                 icon={Mail}
                 title={messages.analyzer.suggestedResponse}
               />
-              <pre className="mx-auto max-w-2xl whitespace-pre-wrap font-mono text-sm leading-7 text-foreground">
+              <MonospaceContent className="mx-auto max-w-2xl">
                 {result.suggested_response}
-              </pre>
-            </div>
+              </MonospaceContent>
+            </PanelSurface>
 
-            <div className="space-y-3 rounded-[1.5rem] border border-border/70 bg-background/70 p-5">
+            <PanelSurface className="app-panel-card space-y-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
-                  <p className="text-base font-semibold text-foreground">
+                  <p className="app-title">
                     {messages.analyzer.receivedContent}
                   </p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="app-description">
                     {displayedContent
                       ? messages.analyzer.receivedContentDescription
                       : messages.analyzer.noInlineContentDescription}
@@ -227,20 +225,20 @@ export function AnalysisResultPanel({
               </div>
 
               {contentToShow ? (
-                <pre
+                <MonospaceContent
                   className={cn(
-                    "mx-auto max-w-2xl whitespace-pre-wrap font-mono text-sm leading-7 text-foreground",
+                    "mx-auto max-w-2xl",
                     isContentExpanded ? "" : "max-h-48 overflow-hidden",
                   )}
                 >
                   {contentToShow}
-                </pre>
+                </MonospaceContent>
               ) : (
                 <p className="text-sm leading-7 text-muted-foreground">
                   {messages.analyzer.noInlineContentAvailable}
                 </p>
               )}
-            </div>
+            </PanelSurface>
           </motion.div>
         ) : null}
       </AnimatePresence>

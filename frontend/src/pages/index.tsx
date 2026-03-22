@@ -145,24 +145,6 @@ export default function IndexPage() {
   const contentToShow =
     displayedContent ?? result?.extracted_text_preview ?? "";
   const normalizedCharacterCount = rawText.trim().length;
-  const resolveClassificationLabel = (value: boolean | null) => {
-    if (value === null) {
-      return messages.analyzer.unknown;
-    }
-
-    return value
-      ? messages.analyzer.productive
-      : messages.analyzer.notProductive;
-  };
-  const resolveClassificationTone = (value: boolean | null) => {
-    if (value === null) {
-      return "border-border/70 bg-background";
-    }
-
-    return value
-      ? "border-primary/25 bg-primary/12"
-      : "border-border/70 bg-background/80";
-  };
 
   return (
     <PageTemplate
@@ -173,7 +155,7 @@ export default function IndexPage() {
           to="/history"
         />
       }
-      className="rounded-[2.25rem] shadow-[0_20px_60px_-34px_rgba(15,23,42,0.3)]"
+      className="rounded-3xl"
       contentClassName="space-y-8"
       description={submitDescriptions[mode]}
       icon={ScanSearch}
@@ -210,8 +192,6 @@ export default function IndexPage() {
         displayedContent={displayedContent}
         isContentExpanded={isContentExpanded}
         onToggleContent={() => setIsContentExpanded((current) => !current)}
-        resolveClassificationLabel={resolveClassificationLabel}
-        resolveClassificationTone={resolveClassificationTone}
         result={result}
         streamEvent={streamEvent}
       />

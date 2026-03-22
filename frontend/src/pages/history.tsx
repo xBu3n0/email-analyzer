@@ -5,7 +5,6 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import {
   deleteEmailRequestHistoryItem,
-  EmailRequestHistoryItem,
   EmailRequestHistoryPage,
   listEmailRequestHistory,
 } from "@/api";
@@ -19,16 +18,6 @@ import { useAsyncData } from "@/hooks/use-async-data";
 import { useI18n } from "@/i18n/use-i18n";
 
 const PAGE_SIZE = 6;
-
-function resolveHeadline(item: EmailRequestHistoryItem, emptyLabel: string) {
-  const candidates = [
-    item.filename,
-    item.summary,
-    item.email_content.trim().split("\n")[0],
-  ];
-
-  return candidates.find((value) => value && value.trim()) ?? emptyLabel;
-}
 
 export default function HistoryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -58,35 +47,6 @@ export default function HistoryPage() {
   useEffect(() => {
     setHistoryPage(data);
   }, [data]);
-
-  const resolveClassificationLabel = (value: boolean | null) => {
-    if (value === null) {
-      return messages.analyzer.unknown;
-    }
-
-    return value
-      ? messages.analyzer.productive
-      : messages.analyzer.notProductive;
-  };
-
-  const resolveClassificationTone = (value: boolean | null) => {
-    if (value === null) {
-      return "border-border/70 bg-background";
-    }
-
-    return value
-      ? "border-primary/25 bg-primary/12"
-      : "border-border/70 bg-background/80";
-  };
-
-  const resolveStatusLabel = (status: string) =>
-    (
-      ({
-        pending: messages.history.pendingStatus,
-        processing: messages.history.processingStatus,
-        completed: messages.history.completedStatus,
-      }) as const
-    )[status as "pending" | "processing" | "completed"] ?? status;
 
   const goToPage = (page: number) => {
     const nextPage = Math.max(page, 1);
@@ -150,6 +110,24 @@ export default function HistoryPage() {
   const hasNextPage = Boolean(
     visiblePage && currentPage < visiblePage.total_pages,
   );
+  const paginationLabel = visiblePage ? (
+    <>
+      {messages.history.page} {visiblePage.page} /{" "}
+      {Math.max(visiblePage.total_pages, 1)}
+    </>
+  ) : null;
+  const paginationBar =
+    visiblePage && hasItems ? (
+      <PaginationBar
+        hasNextPage={hasNextPage}
+        hasPreviousPage={hasPreviousPage}
+        nextLabel={messages.history.next}
+        onNext={() => goToPage(currentPage + 1)}
+        onPrevious={() => goToPage(currentPage - 1)}
+        pageLabel={paginationLabel}
+        previousLabel={messages.history.previous}
+      />
+    ) : null;
 
   return (
     <PageTemplate
@@ -171,27 +149,14 @@ export default function HistoryPage() {
       />
 
       {isLoading ? (
-        <div className="rounded-[1.5rem] border border-border/70 bg-background/70 p-6 text-center text-sm text-muted-foreground">
+        <div className="app-panel p-6 text-center text-sm text-muted-foreground">
           {messages.history.loading}
         </div>
       ) : null}
 
       {visiblePage && hasItems ? (
         <>
-          <PaginationBar
-            hasNextPage={hasNextPage}
-            hasPreviousPage={hasPreviousPage}
-            nextLabel={messages.history.next}
-            onNext={() => goToPage(currentPage + 1)}
-            onPrevious={() => goToPage(currentPage - 1)}
-            pageLabel={
-              <>
-                {messages.history.page} {visiblePage.page} /{" "}
-                {Math.max(visiblePage.total_pages, 1)}
-              </>
-            }
-            previousLabel={messages.history.previous}
-          />
+          {paginationBar}
 
           <div className="space-y-4">
             <AnimatePresence initial={false} mode="popLayout">
@@ -201,29 +166,12 @@ export default function HistoryPage() {
                   isDeleting={deletingRequestId === item.request_id}
                   item={item}
                   onDelete={(requestId) => void handleDelete(requestId)}
-                  resolveClassificationLabel={resolveClassificationLabel}
-                  resolveClassificationTone={resolveClassificationTone}
-                  resolveHeadline={resolveHeadline}
-                  resolveStatusLabel={resolveStatusLabel}
                 />
               ))}
             </AnimatePresence>
           </div>
 
-          <PaginationBar
-            hasNextPage={hasNextPage}
-            hasPreviousPage={hasPreviousPage}
-            nextLabel={messages.history.next}
-            onNext={() => goToPage(currentPage + 1)}
-            onPrevious={() => goToPage(currentPage - 1)}
-            pageLabel={
-              <>
-                {messages.history.page} {visiblePage.page} /{" "}
-                {Math.max(visiblePage.total_pages, 1)}
-              </>
-            }
-            previousLabel={messages.history.previous}
-          />
+          {paginationBar}
         </>
       ) : null}
 
