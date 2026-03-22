@@ -81,6 +81,7 @@ export type AnalysisStreamPhase =
   | "connecting"
   | "queued"
   | "processing"
+  | "failed"
   | "completed";
 
 export interface AnalysisStreamStatusEvent {
@@ -130,6 +131,7 @@ const analysisSocketStatusPhases = {
   pending: "queued",
   queued: "queued",
   processing: "processing",
+  failed: "failed",
   running: "processing",
   started: "processing",
   completed: "completed",
@@ -365,6 +367,7 @@ export function waitForAnalysisResult(
       };
 
       callbacks?.onEvent?.(timeoutEvent);
+      callbacks?.onPhaseChange?.("failed");
       socket.close();
       finalize(() => reject(new Error(timeoutMessage)));
     }, ANALYSIS_STREAM_TIMEOUT_MS);
@@ -426,6 +429,7 @@ export function waitForAnalysisResult(
       }
 
       if (parsedEvent.type === "error") {
+        callbacks?.onPhaseChange?.("failed");
         socket.close();
         finalize(() => reject(new Error(parsedEvent.detail)));
         return;
@@ -437,6 +441,7 @@ export function waitForAnalysisResult(
     });
 
     socket.addEventListener("error", () => {
+      callbacks?.onPhaseChange?.("failed");
       finalize(() =>
         reject(new Error("Unable to receive the analysis stream.")),
       );
@@ -444,6 +449,7 @@ export function waitForAnalysisResult(
 
     socket.addEventListener("close", (event) => {
       if (!settled && !event.wasClean) {
+        callbacks?.onPhaseChange?.("failed");
         finalize(() =>
           reject(
             new Error(

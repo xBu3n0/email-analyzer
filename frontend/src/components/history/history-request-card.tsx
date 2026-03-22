@@ -45,8 +45,23 @@ export function HistoryRequestCard({
         pending: messages.history.pendingStatus,
         processing: messages.history.processingStatus,
         completed: messages.history.completedStatus,
+        failed: messages.history.failedStatus,
       } as const
     )[item.status as QueueStatus] ?? item.status;
+  const statusToneClass =
+    (
+      {
+        pending:
+          "border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-900/70 dark:bg-sky-950/40 dark:text-sky-300",
+        processing:
+          "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-300",
+        completed:
+          "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-300",
+        failed:
+          "border-red-300 bg-red-50 text-red-700 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300",
+      } as const
+    )[item.status as QueueStatus] ??
+    "border-border bg-secondary text-muted-foreground";
 
   useEffect(() => {
     if (!hasCopiedSuggestedResponse) {
@@ -84,7 +99,9 @@ export function HistoryRequestCard({
             <h2 className="text-lg font-semibold text-foreground">
               {headline}
             </h2>
-            <span className="app-status-badge">{statusLabel}</span>
+            <span className={cn("app-status-badge", statusToneClass)}>
+              {statusLabel}
+            </span>
           </div>
           <p className="text-sm text-muted-foreground">
             {formatDate(item.created_at)} ·{" "}

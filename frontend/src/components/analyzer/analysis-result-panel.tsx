@@ -96,11 +96,18 @@ export function AnalysisResultPanel({
     connecting: messages.analyzer.connectingToResult,
     queued: messages.analyzer.waitingForResult,
     processing: messages.analyzer.processingResult,
+    failed: messages.analyzer.failedStatus,
   };
   const activePhaseMessage =
     analysisPhase && analysisPhase !== "completed"
       ? phaseMessages[analysisPhase]
       : messages.analyzer.analyzing;
+  const requestStatusLabel =
+    analysisPhase === "completed"
+      ? messages.analyzer.completedStatus
+      : streamEvent?.type === "error"
+        ? messages.analyzer.failedStatus
+        : activePhaseMessage;
   const latestStreamMessage =
     streamEvent?.type === "status"
       ? streamEvent.message || streamEvent.status
@@ -128,9 +135,7 @@ export function AnalysisResultPanel({
             <span className="font-semibold text-foreground">
               {messages.analyzer.requestStatus}:
             </span>{" "}
-            {analysisPhase === "completed"
-              ? messages.analyzer.completedStatus
-              : activePhaseMessage}
+            {requestStatusLabel}
           </p>
           <p>
             <span className="font-semibold text-foreground">

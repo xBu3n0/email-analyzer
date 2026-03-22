@@ -130,7 +130,7 @@ export default function IndexPage() {
       }
 
       setResult(null);
-      setAnalysisPhase(null);
+      setAnalysisPhase("failed");
       setError(
         requestError instanceof Error
           ? requestError.message || messages.analyzer.liveStreamError

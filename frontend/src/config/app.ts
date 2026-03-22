@@ -53,7 +53,12 @@ export type InputMode = (typeof INPUT_MODES)[number];
 export const REQUEST_SOURCE_TYPES = ["pdf", "txt", "raw"] as const;
 export type RequestSourceType = (typeof REQUEST_SOURCE_TYPES)[number];
 
-export const QUEUE_STATUSES = ["pending", "processing", "completed"] as const;
+export const QUEUE_STATUSES = [
+  "pending",
+  "processing",
+  "completed",
+  "failed",
+] as const;
 export type QueueStatus = (typeof QUEUE_STATUSES)[number];
 
 export const PRODUCTIVE_CATEGORIES = [
