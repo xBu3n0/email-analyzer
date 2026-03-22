@@ -144,8 +144,29 @@ class SqlAlchemyEmailRequestRepository:
                 "Failed to update the queued email request."
             ) from exc
 
+    async def mark_failed(self, *, request_id: str) -> EmailRequestRecordModel | None:
+        try:
+            async with self._session_manager.session() as session:
+                statement = select(EmailRequestRecordModel).where(
+                    EmailRequestRecordModel.request_id == request_id
+                )
+                record = await session.scalar(statement)
+
+                if record is None:
+                    return None
+
+                record.status = QueueStatus.FAILED
+                return record
+        except SQLAlchemyError as exc:
+            raise EmailRequestPersistenceError(
+                "Failed to mark the queued email request as failed."
+            ) from exc
+
     @staticmethod
     def _resolve_status(record: EmailRequestRecordModel) -> QueueStatus:
+        if record.status is QueueStatus.FAILED:
+            return QueueStatus.FAILED
+
         has_internal_result = record.internal_prediction is not None
         has_gpt_result = (
             record.gpt_prediction is not None

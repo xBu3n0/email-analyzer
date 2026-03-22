@@ -44,9 +44,19 @@ async def stream_email_request(
             )
         )
 
+        for failure in container.processor_failure_store.list_for_request(request_id):
+            await websocket.send_json(
+                build_error_event(
+                    request_id=request_id,
+                    detail=failure.detail,
+                    code="processor_failed",
+                    processor=failure.processor,
+                )
+            )
+
         if record.status is QueueStatus.COMPLETED:
             await websocket.send_json(build_result_event(record))
-        else:
+        elif record.status is not QueueStatus.FAILED:
             timeout_task = asyncio.create_task(
                 _enforce_stream_timeout(
                     container=container,
@@ -91,11 +101,34 @@ async def _enforce_stream_timeout(
     if record is not None and record.status is QueueStatus.COMPLETED:
         return
 
+    record = await _mark_failed(container, request_id)
+    if record is not None:
+        await websocket.send_json(
+            build_status_event(
+                request_id=request_id,
+                status=record.status,
+                message="Analysis failed.",
+            )
+        )
+
+    failures = container.processor_failure_store.list_for_request(request_id)
+    if failures:
+        detail = " | ".join(failure.detail for failure in failures)
+    else:
+        detail = "Analysis timed out after 10 seconds without a final result."
+
     await websocket.send_json(
         build_error_event(
             request_id=request_id,
-            detail="Analysis timed out after 10 seconds without a final result.",
+            detail=detail,
             code="timeout",
         )
     )
     await websocket.close(code=1013)
+async def _mark_failed(container, request_id: str):
+    record = await container.email_request_repository.mark_failed(request_id=request_id)
+
+    if record is not None:
+        return record
+
+    return container.transient_email_request_store.mark_failed(request_id)

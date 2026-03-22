@@ -26,12 +26,14 @@ def build_error_event(
     request_id: str,
     detail: str,
     code: str | None = None,
+    processor: EmailProcessor | None = None,
 ) -> dict[str, object | None]:
     return {
         "type": "error",
         "request_id": request_id,
         "detail": detail,
         "code": code,
+        "processor": processor.value if processor else None,
     }
 
 

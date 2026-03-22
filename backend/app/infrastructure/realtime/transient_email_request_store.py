@@ -91,8 +91,20 @@ class TransientEmailRequestStore:
         state.status = self._resolve_status(state)
         return state
 
+    def mark_failed(self, request_id: str) -> TransientEmailRequestState | None:
+        state = self._items.get(request_id)
+
+        if state is None:
+            return None
+
+        state.status = QueueStatus.FAILED
+        return state
+
     @staticmethod
     def _resolve_status(state: TransientEmailRequestState) -> QueueStatus:
+        if state.status is QueueStatus.FAILED:
+            return QueueStatus.FAILED
+
         has_internal_result = state.internal_prediction is not None
         has_gpt_result = (
             state.gpt_prediction is not None

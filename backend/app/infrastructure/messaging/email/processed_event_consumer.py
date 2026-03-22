@@ -7,10 +7,13 @@ from aiokafka import AIOKafkaConsumer
 from app.domain import EmailProcessor, ProductiveCategory, QueueStatus
 from app.infrastructure.persistence.email_request_repository import SqlAlchemyEmailRequestRepository
 from app.infrastructure.realtime import (
+    ProcessorFailureStore,
+    build_error_event,
     RequestStreamHub,
     TransientEmailRequestStore,
     build_processor_status_event,
     build_result_event,
+    build_status_event,
 )
 
 logger = logging.getLogger(__name__)
@@ -26,12 +29,14 @@ class KafkaProcessedEventConsumer:
         gpt_result_topic: str,
         repository: SqlAlchemyEmailRequestRepository,
         transient_store: TransientEmailRequestStore,
+        failure_store: ProcessorFailureStore,
         stream_hub: RequestStreamHub,
         missing_record_retry_attempts: int = 10,
         missing_record_retry_delay_seconds: float = 0.5,
     ) -> None:
         self._repository = repository
         self._transient_store = transient_store
+        self._failure_store = failure_store
         self._stream_hub = stream_hub
         self._missing_record_retry_attempts = missing_record_retry_attempts
         self._missing_record_retry_delay_seconds = missing_record_retry_delay_seconds
@@ -72,14 +77,51 @@ class KafkaProcessedEventConsumer:
     async def _handle_message(self, payload: dict[str, object]) -> None:
         request_id = payload.get("request_id")
         processor = payload.get("processor")
-        prediction = payload.get("prediction")
 
-        if not isinstance(request_id, str) or not isinstance(processor, str) or not isinstance(prediction, bool):
+        if not isinstance(request_id, str) or not isinstance(processor, str):
             return
 
         try:
             processor_kind = EmailProcessor(processor)
         except ValueError:
+            return
+
+        error_payload = payload.get("error")
+        status_code = payload.get("status_code")
+        if isinstance(error_payload, dict):
+            formatted_error = _format_processor_failure(
+                processor_kind,
+                error_payload,
+                status_code if isinstance(status_code, int) else None,
+            )
+            failure = self._failure_store.register(
+                request_id=request_id,
+                processor=processor_kind,
+                detail=formatted_error,
+            )
+            failed_record = await self._mark_failed_with_retry(request_id=request_id)
+            if failed_record is not None:
+                await self._stream_hub.broadcast(
+                    request_id,
+                    build_status_event(
+                        request_id=request_id,
+                        status=failed_record.status,
+                        message="Analysis failed.",
+                    ),
+                )
+            await self._stream_hub.broadcast(
+                request_id,
+                build_error_event(
+                    request_id=request_id,
+                    detail=failure.detail,
+                    code="processor_failed",
+                    processor=failure.processor,
+                ),
+            )
+            return
+
+        prediction = payload.get("prediction")
+        if not isinstance(prediction, bool):
             return
 
         record = await self._apply_processing_result_with_retry(
@@ -155,6 +197,23 @@ class KafkaProcessedEventConsumer:
         )
         return None
 
+    async def _mark_failed_with_retry(self, *, request_id: str):
+        for attempt in range(self._missing_record_retry_attempts):
+            record = await self._repository.mark_failed(request_id=request_id)
+
+            if record is not None:
+                return record
+
+            transient_state = self._transient_store.mark_failed(request_id)
+
+            if transient_state is not None:
+                return transient_state
+
+            if attempt < self._missing_record_retry_attempts - 1:
+                await asyncio.sleep(self._missing_record_retry_delay_seconds)
+
+        return None
+
 
 def _resolve_productive_category(value: object) -> ProductiveCategory | None:
     if not isinstance(value, str):
@@ -164,3 +223,22 @@ def _resolve_productive_category(value: object) -> ProductiveCategory | None:
         return ProductiveCategory(value)
     except ValueError:
         return None
+
+
+def _format_processor_failure(
+    processor: EmailProcessor,
+    error_payload: dict[str, object],
+    status_code: int | None,
+) -> str:
+    nested_error = error_payload.get("error")
+    detail = nested_error if isinstance(nested_error, dict) else error_payload
+    message = str(detail.get("message") or "Unknown processor error.").strip()
+    error_type = str(detail.get("type") or "unknown_error").strip()
+    error_code = str(detail.get("code") or "unknown_error").strip()
+    parts = [f"The {processor.value} processor failed"]
+
+    if status_code is not None:
+        parts.append(f"status {status_code}")
+
+    parts.extend([error_type, error_code, message])
+    return " | ".join(parts)

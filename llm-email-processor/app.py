@@ -57,6 +57,20 @@ Regras:
 """.strip()
 
 
+def build_llm_error_payload(exc: Exception) -> tuple[int | None, dict[str, object]]:
+    body = getattr(exc, "body", None)
+    if isinstance(body, dict):
+        return getattr(exc, "status_code", None), body
+
+    return getattr(exc, "status_code", None), {
+        "error": {
+            "message": str(exc).strip(),
+            "type": type(exc).__name__,
+            "code": "unknown_error",
+        }
+    }
+
+
 def build_openai_client() -> AsyncOpenAI:
     base_url = os.environ["LLM_PROCESSOR_OPENAI_BASE_URL"].rstrip("/")
     return AsyncOpenAI(
@@ -210,12 +224,22 @@ async def main() -> None:
                     model=model_name,
                     content=content,
                 )
-            except Exception:
+            except Exception as exc:
+                status_code, error_payload = build_llm_error_payload(exc)
                 logger.exception(
                     "Failed to analyze content with the local OpenAI-compatible endpoint.",
                     extra={
                         "request_id": request_id,
                         "base_url": os.environ.get("LLM_PROCESSOR_OPENAI_BASE_URL", ""),
+                    },
+                )
+                await producer.send_and_wait(
+                    os.environ["KAFKA_GPT_RESULT_TOPIC"],
+                    {
+                        "request_id": request_id,
+                        "processor": "gpt",
+                        "error": error_payload,
+                        "status_code": status_code,
                     },
                 )
                 continue

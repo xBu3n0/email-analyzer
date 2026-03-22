@@ -42,6 +42,7 @@ def test_string_email_value_objects_accept_valid_values(
         (QueueStatus.PENDING, "pending"),
         (QueueStatus.PROCESSING, "processing"),
         (QueueStatus.COMPLETED, "completed"),
+        (QueueStatus.FAILED, "failed"),
     ],
 )
 def test_queue_status_accepts_supported_values(
