@@ -9,6 +9,7 @@ Para um resumo operacional curto voltado a agentes e contribuidores, consulte `A
 ## Sumário
 
 - [Visão geral](#visão-geral)
+- [Ambiente publicado para teste](#ambiente-publicado-para-teste)
 - [Documentação por serviço](#documentação-por-serviço)
 - [Arquitetura](#arquitetura)
 - [Estado atual do produto](#estado-atual-do-produto)
@@ -39,7 +40,15 @@ Para um resumo operacional curto voltado a agentes e contribuidores, consulte `A
 
 | Acesso | URL |
 | --- | --- |
-| Ambiente publicado | `https://mbueno.xyz/` |
+| Ambiente publicado | `https://web.mbueno.xyz/` |
+
+## Ambiente publicado para teste
+
+O projeto também pode ser testado em um ambiente já publicado para facilitar a exploração da aplicação sem depender da configuração local inicial.
+
+Esse ambiente foi deployado em uma instância Amazon EC2 na AWS e está disponível em:
+
+- `https://web.mbueno.xyz/`
 
 ## Documentação por serviço
 
@@ -325,5 +334,5 @@ O projeto inclui `AKHQ` nos compose files para inspecionar Kafka localmente.
 | Tipo | Itens |
 | --- | --- |
 | Workflows em `.github/workflows` | `ci.yml`: executa testes backend e build do frontend; `deploy-aws-ec2.yml`: conecta em uma instância Amazon EC2 na AWS, executa `git pull` no projeto já provisionado e reinicia os containers |
-| Visualização publicada | a aplicação exposta em `https://mbueno.xyz/` é servida a partir desse deploy em EC2 |
+| Visualização publicada | a aplicação exposta em `https://web.mbueno.xyz/` é servida a partir desse deploy em EC2 |
 | Secrets exigidos no deploy | `AWS_EC2_HOST`, `AWS_EC2_USER`, `AWS_EC2_SSH_KEY`, `AWS_ENV_DOCKER`, `AWS_APP_DIR` |
