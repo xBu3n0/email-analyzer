@@ -285,6 +285,21 @@ Antes da primeira execução Docker:
 | `compose.dev.yml` | Stack de desenvolvimento com hot reload | `postgres`, `kafka`, `akhq`, `internal-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | backend com `uvicorn --reload`; frontend com Vite dev server; bind mount de `backend/` e `frontend/`; Nginx roteando `/api/*` para o backend e demais requests para o frontend |
 | `compose.yml` | Stack estilo produção | `postgres`, `kafka`, `akhq`, `internal-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | backend sem `--reload`; frontend servido por imagem de produção; Nginx termina TLS e expõe `80` e `443` |
 
+Os compose files também aplicam limites de memória por container via `.env.docker`, com foco em rodar a stack em uma máquina de 2 GB de RAM. Os processos Java recebem heap explícito:
+
+| Variável | Valor padrão |
+| --- | --- |
+| `POSTGRES_MEMORY_LIMIT` | `192m` |
+| `KAFKA_MEMORY_LIMIT` | `384m` |
+| `KAFKA_HEAP_OPTS` | `-Xms192m -Xmx256m` |
+| `AKHQ_MEMORY_LIMIT` | `320m` |
+| `AKHQ_JAVA_TOOL_OPTIONS` | `-Xms128m -Xmx256m` |
+| `INTERNAL_EMAIL_PROCESSOR_MEMORY_LIMIT` | `128m` |
+| `LLM_EMAIL_PROCESSOR_MEMORY_LIMIT` | `128m` |
+| `BACKEND_MEMORY_LIMIT` | `192m` |
+| `FRONTEND_MEMORY_LIMIT` | `192m` |
+| `NGINX_MEMORY_LIMIT` | `64m` |
+
 ## TLS e Nginx
 
 O Nginx é usado apenas nos fluxos Docker.
@@ -296,6 +311,8 @@ O Nginx é usado apenas nos fluxos Docker.
 | Proxy HTTP | Encaminha `/api/*` para o backend |
 | Proxy frontend | Encaminha o restante para o frontend |
 | WebSocket | Suporta upgrade para WebSocket |
+| Hosts adicionais | `https://akhq.<host>` para AKHQ |
+| PostgreSQL | acesso direto em `db.<host>:5432` apontando o DNS para o host Docker; nao passa pelo Nginx |
 
 Gerar certificado local:
 
@@ -305,7 +322,7 @@ Gerar certificado local:
 
 | Tópico | Detalhe |
 | --- | --- |
-| O script faz | lê `.env.docker`, gera certificado self-signed com `openssl` e escreve nos caminhos definidos por `TLS_CERT_PATH` e `TLS_KEY_PATH` |
+| O script faz | lê `.env.docker`, gera certificado self-signed com `openssl` e escreve nos caminhos definidos por `TLS_CERT_PATH` e `TLS_KEY_PATH`; se `NGINX_SERVER_NAME=example.com`, o certificado cobre `example.com` e `*.example.com` |
 | Entradas Docker | `http://localhost` redireciona para HTTPS; `https://localhost` |
 
 ## AKHQ
