@@ -207,7 +207,7 @@ Valores fechados usados nos contratos:
 | Campo | Valores |
 | --- | --- |
 | `source_type` | `raw`, `txt`, `pdf` |
-| `status` | `pending`, `processing`, `completed` |
+| `status` | `pending`, `processing`, `completed`, `failed` |
 | `provider` | `internal`, `gpt`, `internal+gpt` |
 | `productive_category` | `meeting`, `task`, `follow_up`, `project`, `request`, `finance`, `hiring`, `support`, `administrative` |
 
@@ -241,9 +241,9 @@ O campo `provider` indica quais workers contribuíram para o resultado consolida
 | --- | --- |
 | Arquivo inválido ou tipo não suportado | `HTTP 422` com descrição do erro |
 | Conteúdo acima de `MAX_TEXT_LENGTH` | `HTTP 422` com descrição do erro |
-| Worker LLM indisponível | a solicitação pode permanecer em `processing`, porque o backend atual só conclui o fluxo quando recebe os dois resultados |
-| Worker interno indisponível | a solicitação pode permanecer em `processing`, porque o backend atual só conclui o fluxo quando recebe os dois resultados |
-| Ambos os workers indisponíveis | não há emissão automática de resultado final; a solicitação permanece sem conclusão até nova atualização de estado |
+| Worker LLM falha | a solicitação é marcada como `failed` e o WebSocket envia o erro estruturado do processor |
+| Worker interno falha | a solicitação é marcada como `failed` e o WebSocket envia o erro estruturado do processor |
+| Timeout de consolidação | se não houver resultado final em até 10 segundos, a solicitação é marcada como `failed` |
 | Kafka indisponível | `HTTP 503` na aceitação da solicitação |
 
 ### Como interpretar esta seção
@@ -280,7 +280,7 @@ Worker Kafka que chama uma API OpenAI-compatible configurada por ambiente.
 | Resolução de modelo | Se `LLM_PROCESSOR_OPENAI_MODEL` não estiver definido, o worker lista os modelos disponíveis no endpoint configurado e seleciona o primeiro da lista retornada |
 | Contrato do modelo | JSON com `productive`, `productive_category`, `summary` e `suggested_response` |
 | Idioma de saída | Usa o idioma dominante do e-mail; se não conseguir identificar com confiança, usa português do Brasil |
-| Saída atual | Publica o resultado no tópico GPT (`gpt_prediction`, `summary`, `suggested_response`) |
+| Saída atual | Publica o resultado no tópico GPT (`gpt_prediction`, `summary`, `suggested_response`) ou um erro estruturado com `status_code` e corpo `error` |
 
 Ele pode apontar tanto para a API da OpenAI quanto para um endpoint local compatível, dependendo das variáveis de ambiente.
 
@@ -290,7 +290,7 @@ Os dois workers processam a mesma solicitação em paralelo, cada um com uma res
 
 ### Comportamento com falha parcial
 
-Se apenas um dos workers responder, a solicitação continua em `processing`. O código atual não implementa timeout de consolidação nem emissão automática de resultado parcial final no WebSocket.
+Se um worker publicar erro, a solicitação passa para `failed` e o WebSocket informa qual processor falhou, junto de `status`, `type`, `code` e `message` quando esses dados estiverem disponíveis. Se nenhum resultado final chegar em até 10 segundos, o backend também marca a solicitação como `failed`.
 
 ## Banco de dados
 

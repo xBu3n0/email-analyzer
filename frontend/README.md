@@ -130,7 +130,7 @@ Responsabilidades principais:
 | Validação | Validar a entrada antes do envio |
 | Enfileiramento | Chamar `queueRawEmail` ou `queueEmailDocument` |
 | Stream | Abrir o stream com `waitForAnalysisResult` |
-| Fases | Refletir fases como `connecting`, `queued`, `processing` e `completed` |
+| Fases | Refletir fases como `connecting`, `queued`, `processing`, `failed` e `completed` |
 | Resultado | Exibir classificação, resumo, resposta sugerida e conteúdo recebido |
 
 ### Persistência opcional
@@ -142,8 +142,8 @@ Antes do envio, o usuário pode marcar um checkbox para decidir se a solicitaç�
 | Situação | Comportamento |
 | --- | --- |
 | API retorna erro HTTP (ex: `422`, `503`) | Exibe card de erro inline na página com a descrição retornada pelo backend |
-| WebSocket emite evento `error` | Exibe mensagem de erro na tela no lugar do resultado |
-| WebSocket fecha inesperadamente | A promise do stream é rejeitada e a página exibe erro inline |
+| WebSocket emite evento `error` | Atualiza a solicitação para `failed` e exibe a mensagem estruturada do processor |
+| WebSocket fecha inesperadamente | A promise do stream é rejeitada, a solicitação vai para `failed` e a página exibe erro inline |
 | Upload de arquivo com tipo não suportado | O backend rejeita a solicitação com `HTTP 422`; o frontend exibe a mensagem retornada |
 
 ## Camada de API
@@ -162,11 +162,11 @@ Valores fechados consumidos pelo frontend:
 | Campo | Valores |
 | --- | --- |
 | `source_type` | `raw`, `txt`, `pdf` |
-| `status` | `pending`, `processing`, `completed` |
+| `status` | `pending`, `processing`, `completed`, `failed` |
 | `provider` | `internal`, `gpt`, `internal+gpt` |
 | `productive_category` | `meeting`, `task`, `follow_up`, `project`, `request`, `finance`, `hiring`, `support`, `administrative` |
 
-Esses valores são tipados no frontend para manter o contrato alinhado com a API.
+Esses valores são tipados no frontend para manter o contrato alinhado com a API. No caso de erro do processor, a UI mostra a mensagem já estruturada pelo backend no formato `processor | status | type | code | message`.
 
 ### URLs esperadas
 

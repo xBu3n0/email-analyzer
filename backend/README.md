@@ -168,7 +168,7 @@ Campos com valores fechados:
 | Campo | Valores |
 | --- | --- |
 | `source_type` | `raw`, `txt`, `pdf` |
-| `status` | `pending`, `processing`, `completed` |
+| `status` | `pending`, `processing`, `completed`, `failed` |
 | `productive_category` | `meeting`, `task`, `follow_up`, `project`, `request`, `finance`, `hiring`, `support`, `administrative` |
 
 Esses campos usam enums no domínio e na persistência para manter o contrato consistente no código e no banco.
@@ -180,6 +180,7 @@ Status usados:
 | `pending` | Solicitação aceita, aguardando processamento |
 | `processing` | Pelo menos um worker já respondeu; aguardando consolidação final |
 | `completed` | Ambos os workers responderam com os dados necessários para consolidar o resultado |
+| `failed` | O fluxo falhou por erro de processor ou por timeout sem resultado final |
 
 ### Persistência opcional
 
@@ -208,6 +209,7 @@ Resultados consumidos:
 
 - o processor interno publica `prediction`
 - o processor LLM publica `prediction`, `productive_category`, `summary` e `suggested_response`
+- em caso de falha, o worker pode publicar `status_code` e um corpo `error` para que o backend estruture a mensagem final do WebSocket
 
 Quando um resultado chega:
 
@@ -216,10 +218,11 @@ Quando um resultado chega:
 | Atualização de estado | O repository (banco) ou o estado transitório (memória) é atualizado conforme o modo de persistência |
 | Status | O hub envia evento de status aos clientes conectados |
 | Resultado | Quando há dados suficientes, o hub envia o payload de resultado |
+| Falha | Se um processor falhar, o backend marca a solicitação como `failed` e envia o erro estruturado via WebSocket |
 
 ### Comportamento com falha parcial
 
-Se apenas um worker responder, o backend atualiza o estado para `processing`, mas não emite um resultado final automaticamente. O fluxo só é concluído quando os dois conjuntos de dados necessários foram recebidos. Não há timeout de consolidação implementado hoje.
+Se apenas um worker responder com sucesso, a solicitação pode ficar em `processing` temporariamente. Se um processor publicar erro, o backend muda a solicitação para `failed`. Se o resultado final não for consolidado em até 10 segundos, o backend também marca a solicitação como `failed`.
 
 ## Padrões de implementação
 

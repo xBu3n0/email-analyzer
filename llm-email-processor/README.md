@@ -80,7 +80,7 @@ Se `LLM_PROCESSOR_OPENAI_MODEL` estiver definido, o worker usa esse valor. Caso 
 
 ### Comportamento em caso de falha
 
-Se o endpoint estiver indisponível, não retornar modelos ou devolver uma resposta inválida, o worker registra a exceção em log e não publica resultado naquele ciclo de processamento.
+Se o endpoint estiver indisponível, não retornar modelos ou devolver uma resposta inválida, o worker registra a exceção em log e publica um erro estruturado no tópico GPT. Esse payload inclui `status_code` quando disponível e o corpo bruto `error` retornado pela API OpenAI-compatible, para que o backend monte a mensagem final do WebSocket.
 
 ## Contrato de entrada e saída
 
@@ -108,6 +108,21 @@ Saída produzida:
   "productive_category": "meeting",
   "summary": "Resumo curto",
   "suggested_response": "Resposta sugerida"
+}
+```
+
+Saída de erro:
+
+```json
+{
+  "request_id": "uuid",
+  "processor": "gpt",
+  "status_code": 404,
+  "error": {
+    "message": "The model `model-that-does-not-exist` does not exist or you do not have access to it.",
+    "type": "invalid_request_error",
+    "code": "model_not_found"
+  }
 }
 ```
 
