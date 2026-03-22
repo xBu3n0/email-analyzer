@@ -1,0 +1,188 @@
+name: ${COMPOSE_PROJECT_NAME}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: on-failure
+    env_file:
+      - ./.env.docker
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  kafka:
+    image: apache/kafka:4.2.0
+    restart: on-failure
+    env_file:
+      - ./.env.docker
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:${KAFKA_INTERNAL_PORT},PLAINTEXT_HOST://:${KAFKA_PORT},CONTROLLER://:${KAFKA_CONTROLLER_PORT}
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:${KAFKA_INTERNAL_PORT},PLAINTEXT_HOST://localhost:${KAFKA_PORT}
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:${KAFKA_CONTROLLER_PORT}
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/kafka/bin/kafka-topics.sh --bootstrap-server 127.0.0.1:${KAFKA_PORT} --list >/dev/null 2>&1"
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    ports:
+      - "${KAFKA_PORT}:${KAFKA_PORT}"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+
+  akhq:
+    image: tchiotludo/akhq
+    restart: on-failure
+    env_file:
+      - ./.env.docker
+    environment:
+      AKHQ_CONFIGURATION: |
+        akhq:
+          connections:
+            ${AKHQ_CLUSTER_NAME}:
+              properties:
+                bootstrap.servers: "${KAFKA_BOOTSTRAP_SERVERS}"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "${AKHQ_PORT}:8080"
+
+  classical-email-processor:
+    build:
+      context: ./classical-email-processor
+    restart: on-failure
+    env_file:
+      - ./.env.docker
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  llm-email-processor:
+    build:
+      context: ./llm-email-processor
+    restart: on-failure
+    env_file:
+      - ./.env.docker
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: ./backend
+    restart: on-failure
+    env_file:
+      - ./.env.docker
+    environment:
+      APP_NAME: ${APP_NAME}
+      DATABASE_URL: ${DATABASE_URL}
+      ANALYSIS_PROVIDER: ${ANALYSIS_PROVIDER}
+      ANALYSIS_API_URL: ${ANALYSIS_API_URL}
+      ANALYSIS_API_TIMEOUT_SECONDS: ${ANALYSIS_API_TIMEOUT_SECONDS}
+      MAX_TEXT_LENGTH: ${MAX_TEXT_LENGTH}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+    depends_on:
+      kafka:
+        condition: service_healthy
+      classical-email-processor:
+        condition: service_started
+      llm-email-processor:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    command:
+      [
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "${BACKEND_HOST}",
+        "--port",
+        "${BACKEND_PORT}"
+      ]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"BACKEND_PORT\", \"8000\")}/health', timeout=2)"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+        VITE_ANALYSIS_WS_URL_TEMPLATE: ${VITE_ANALYSIS_WS_URL_TEMPLATE}
+        VITE_GITHUB_URL: ${VITE_GITHUB_URL}
+        VITE_LINKEDIN_URL: ${VITE_LINKEDIN_URL}
+        VITE_CONTACT_EMAIL: ${VITE_CONTACT_EMAIL}
+        VITE_CONTACT_PHONE: ${VITE_CONTACT_PHONE}
+    restart: on-failure
+    env_file:
+      - ./.env.docker
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -q --spider http://127.0.0.1/ || exit 1"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+  nginx:
+    image: nginx:1.29-alpine
+    restart: on-failure
+    env_file:
+      - ./.env.docker
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    volumes:
+      - ./nginx/conf.d/prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${TLS_CERT_PATH}:/etc/nginx/certs/tls.crt:ro
+      - ${TLS_KEY_PATH}:/etc/nginx/certs/tls.key:ro
+    ports:
+      - "80:80"
+      - "443:443"
+
+volumes:
+  kafka_data:
+  postgres_data:
