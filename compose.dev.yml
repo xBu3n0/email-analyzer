@@ -153,7 +153,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile.dev
     restart: on-failure
-    mem_limit: ${FRONTEND_MEMORY_LIMIT:-192m}
+    mem_limit: ${FRONTEND_DEV_MEMORY_LIMIT:-384m}
     env_file:
       - ./.env.docker
     environment:

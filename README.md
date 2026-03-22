@@ -289,6 +289,7 @@ Os compose files também aplicam limites de memória por container via `.env.doc
 | `LLM_EMAIL_PROCESSOR_MEMORY_LIMIT` | `128m` |
 | `BACKEND_MEMORY_LIMIT` | `192m` |
 | `FRONTEND_MEMORY_LIMIT` | `192m` |
+| `FRONTEND_DEV_MEMORY_LIMIT` | `384m` |
 | `NGINX_MEMORY_LIMIT` | `64m` |
 
 ## TLS e Nginx
