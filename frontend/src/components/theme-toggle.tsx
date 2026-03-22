@@ -1,12 +1,12 @@
 import { Moon, Sun } from "lucide-react";
 
 import { THEME_SETTINGS, Theme } from "@/config/app";
-import { useI18n } from "@/i18n/provider";
+import { useI18n } from "@/i18n/use-i18n";
 import { useTheme } from "@/hooks/use-theme";
 
 const themeIcons: Record<Theme, typeof Moon> = {
   light: Moon,
-  dark: Sun
+  dark: Sun,
 };
 
 export function ThemeToggle() {

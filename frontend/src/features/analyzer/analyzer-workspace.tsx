@@ -9,17 +9,23 @@ import {
   EmailRequestAccepted,
   queueEmailDocument,
   queueRawEmail,
-  waitForAnalysisResult
+  waitForAnalysisResult,
 } from "@/api";
 import { AnimatedAlert } from "@/components/animated-alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { INPUT_MODES, InputMode } from "@/config/app";
-import { useI18n } from "@/i18n/provider";
+import { useI18n } from "@/i18n/use-i18n";
 import { cn } from "@/lib/utils";
 
 const TEXT_FILE_EXTENSION = ".txt";
@@ -27,13 +33,13 @@ const RESULT_PANEL_TRANSITION = {
   initial: { opacity: 0, y: 12 },
   animate: { opacity: 1, y: 0 },
   exit: { opacity: 0, y: -10 },
-  transition: { duration: 0.2, ease: "easeOut" }
+  transition: { duration: 0.2, ease: "easeOut" },
 } as const;
 
 function ClassificationChip({
   label,
   value,
-  toneClassName
+  toneClassName,
 }: {
   label: string;
   value: string;
@@ -43,7 +49,7 @@ function ClassificationChip({
     <div
       className={cn(
         "rounded-full border border-border/70 bg-background px-4 py-3 text-center",
-        toneClassName
+        toneClassName,
       )}
     >
       <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
@@ -54,7 +60,11 @@ function ClassificationChip({
   );
 }
 
-async function resolveDisplayedContent(mode: InputMode, rawText: string, selectedFile: File | null) {
+async function resolveDisplayedContent(
+  mode: InputMode,
+  rawText: string,
+  selectedFile: File | null,
+) {
   if (mode === "text") {
     return rawText.trim();
   }
@@ -71,24 +81,31 @@ export function AnalyzerWorkspace() {
   const [mode, setMode] = useState<InputMode>(INPUT_MODES[0]);
   const [rawText, setRawText] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [acceptedRequest, setAcceptedRequest] = useState<EmailRequestAccepted | null>(null);
-  const [streamEvent, setStreamEvent] = useState<AnalysisStreamEvent | null>(null);
+  const [acceptedRequest, setAcceptedRequest] =
+    useState<EmailRequestAccepted | null>(null);
+  const [streamEvent, setStreamEvent] = useState<AnalysisStreamEvent | null>(
+    null,
+  );
   const [result, setResult] = useState<AnalysisResponse | null>(null);
   const [displayedContent, setDisplayedContent] = useState<string | null>(null);
   const [isContentExpanded, setIsContentExpanded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [analysisPhase, setAnalysisPhase] = useState<AnalysisStreamPhase | null>(null);
+  const [analysisPhase, setAnalysisPhase] =
+    useState<AnalysisStreamPhase | null>(null);
   const analysisAbortControllerRef = useRef<AbortController | null>(null);
 
   const tabLabels: Record<InputMode, string> = {
     text: messages.analyzer.rawTextTab,
-    file: messages.analyzer.fileTab
+    file: messages.analyzer.fileTab,
   };
-  const phaseMessages: Record<Exclude<AnalysisStreamPhase, "completed">, string> = {
+  const phaseMessages: Record<
+    Exclude<AnalysisStreamPhase, "completed">,
+    string
+  > = {
     connecting: messages.analyzer.connectingToResult,
     queued: messages.analyzer.waitingForResult,
-    processing: messages.analyzer.processingResult
+    processing: messages.analyzer.processingResult,
   };
 
   useEffect(() => {
@@ -126,31 +143,39 @@ export function AnalyzerWorkspace() {
     try {
       const abortController = new AbortController();
       analysisAbortControllerRef.current = abortController;
-      setDisplayedContent(await resolveDisplayedContent(mode, rawText, selectedFile));
+      setDisplayedContent(
+        await resolveDisplayedContent(mode, rawText, selectedFile),
+      );
 
       const queuedRequest =
         mode === "text"
           ? await queueRawEmail(rawText, {
               fallbackMessage: messages.analyzer.unexpectedError,
-              signal: abortController.signal
+              signal: abortController.signal,
             })
           : await queueEmailDocument(selectedFile!, {
               fallbackMessage: messages.analyzer.unexpectedError,
-              signal: abortController.signal
+              signal: abortController.signal,
             });
 
       setAcceptedRequest(queuedRequest);
 
-      const analysisResult = await waitForAnalysisResult(queuedRequest.request_id, {
-        onEvent: setStreamEvent,
-        onPhaseChange: setAnalysisPhase,
-        signal: abortController.signal
-      });
+      const analysisResult = await waitForAnalysisResult(
+        queuedRequest.request_id,
+        {
+          onEvent: setStreamEvent,
+          onPhaseChange: setAnalysisPhase,
+          signal: abortController.signal,
+        },
+      );
 
       setResult(analysisResult);
       setAnalysisPhase("completed");
     } catch (requestError) {
-      if (requestError instanceof DOMException && requestError.name === "AbortError") {
+      if (
+        requestError instanceof DOMException &&
+        requestError.name === "AbortError"
+      ) {
         return;
       }
 
@@ -158,7 +183,7 @@ export function AnalyzerWorkspace() {
       setError(
         requestError instanceof Error
           ? requestError.message || messages.analyzer.liveStreamError
-          : messages.analyzer.unexpectedError
+          : messages.analyzer.unexpectedError,
       );
     } finally {
       analysisAbortControllerRef.current = null;
@@ -169,15 +194,15 @@ export function AnalyzerWorkspace() {
   const resultIndex = Number(result?.productive ?? false);
   const resultToneClasses = [
     "border-border bg-background/70 text-foreground",
-    "border-primary/25 bg-primary/12 text-foreground"
+    "border-primary/25 bg-primary/12 text-foreground",
   ] as const;
   const badgeLabels = [
     messages.analyzer.notProductiveBadge,
-    messages.analyzer.productiveBadge
+    messages.analyzer.productiveBadge,
   ] as const;
   const classificationLabels = [
     messages.analyzer.notProductive,
-    messages.analyzer.productive
+    messages.analyzer.productive,
   ] as const;
   const activePhaseMessage =
     analysisPhase && analysisPhase !== "completed"
@@ -189,27 +214,34 @@ export function AnalyzerWorkspace() {
       : streamEvent?.type === "error"
         ? streamEvent.detail
         : result?.summary || messages.analyzer.waitingSocketEvent;
-  const contentToShow = displayedContent ?? result?.extracted_text_preview ?? "";
+  const contentToShow =
+    displayedContent ?? result?.extracted_text_preview ?? "";
   const resolveClassificationLabel = (value: boolean | null) => {
     if (value === null) {
       return messages.analyzer.unknown;
     }
 
-    return value ? messages.analyzer.productive : messages.analyzer.notProductive;
+    return value
+      ? messages.analyzer.productive
+      : messages.analyzer.notProductive;
   };
   const resolveClassificationTone = (value: boolean | null) => {
     if (value === null) {
       return "border-border/70 bg-background";
     }
 
-    return value ? "border-primary/25 bg-primary/12" : "border-border/70 bg-background/80";
+    return value
+      ? "border-primary/25 bg-primary/12"
+      : "border-border/70 bg-background/80";
   };
 
   return (
     <div className="space-y-6 pb-8">
       <Card className="rounded-[2.25rem] border-border/70 bg-card/84 shadow-[0_20px_60px_-34px_rgba(15,23,42,0.3)]">
         <CardHeader className="space-y-3">
-          <CardTitle className="text-2xl">{messages.analyzer.submitTitle}</CardTitle>
+          <CardTitle className="text-2xl">
+            {messages.analyzer.submitTitle}
+          </CardTitle>
           <CardDescription className="max-w-2xl">
             {messages.analyzer.submitDescription}
           </CardDescription>
@@ -242,7 +274,9 @@ export function AnalyzerWorkspace() {
               </TabsList>
 
               <TabsContent value={INPUT_MODES[0]} className="space-y-2">
-                <Label htmlFor="content">{messages.analyzer.contentLabel}</Label>
+                <Label htmlFor="content">
+                  {messages.analyzer.contentLabel}
+                </Label>
                 <Textarea
                   id="content"
                   value={rawText}
@@ -262,14 +296,18 @@ export function AnalyzerWorkspace() {
                     {messages.analyzer.chooseDocument}
                   </span>
                   <span className="text-sm text-muted-foreground">
-                    {selectedFile ? selectedFile.name : messages.analyzer.noFileSelected}
+                    {selectedFile
+                      ? selectedFile.name
+                      : messages.analyzer.noFileSelected}
                   </span>
                 </label>
                 <Input
                   id="file"
                   className="hidden"
                   accept=".pdf,.txt"
-                  onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)}
+                  onChange={(event) =>
+                    setSelectedFile(event.target.files?.[0] ?? null)
+                  }
                   type="file"
                 />
               </TabsContent>
@@ -286,30 +324,42 @@ export function AnalyzerWorkspace() {
               type="submit"
             >
               <SendHorizontal className="h-4 w-4" />
-              {isSubmitting ? messages.analyzer.analyzing : messages.analyzer.analyzeButton}
+              {isSubmitting
+                ? messages.analyzer.analyzing
+                : messages.analyzer.analyzeButton}
             </Button>
           </form>
 
           <section className="space-y-5 rounded-[1.9rem] border border-border/70 bg-secondary/20 p-6 sm:p-7">
             <div className="mx-auto max-w-3xl space-y-2 text-center">
-              <h2 className="text-xl font-semibold text-foreground">{messages.analyzer.resultTitle}</h2>
-              <p className="text-sm text-muted-foreground">{messages.analyzer.resultDescription}</p>
+              <h2 className="text-xl font-semibold text-foreground">
+                {messages.analyzer.resultTitle}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {messages.analyzer.resultDescription}
+              </p>
             </div>
 
             {acceptedRequest ? (
               <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center text-sm text-muted-foreground">
                 <p>
-                  <span className="font-semibold text-foreground">{messages.analyzer.requestId}:</span>{" "}
+                  <span className="font-semibold text-foreground">
+                    {messages.analyzer.requestId}:
+                  </span>{" "}
                   {acceptedRequest.request_id}
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">{messages.analyzer.requestStatus}:</span>{" "}
+                  <span className="font-semibold text-foreground">
+                    {messages.analyzer.requestStatus}:
+                  </span>{" "}
                   {analysisPhase === "completed"
                     ? messages.analyzer.completedStatus
                     : activePhaseMessage}
                 </p>
                 <p>
-                  <span className="font-semibold text-foreground">{messages.analyzer.requestSource}:</span>{" "}
+                  <span className="font-semibold text-foreground">
+                    {messages.analyzer.requestSource}:
+                  </span>{" "}
                   {messages.sourceType[acceptedRequest.source_type]}
                 </p>
               </div>
@@ -333,7 +383,9 @@ export function AnalyzerWorkspace() {
                       {activePhaseMessage}
                     </p>
                   </div>
-                  <p className="text-sm leading-7 text-foreground">{latestStreamMessage}</p>
+                  <p className="text-sm leading-7 text-foreground">
+                    {latestStreamMessage}
+                  </p>
                 </motion.div>
               ) : null}
 
@@ -346,7 +398,7 @@ export function AnalyzerWorkspace() {
                   <div
                     className={cn(
                       "mx-auto max-w-xl rounded-full border px-5 py-3 text-center text-sm font-medium",
-                      resultToneClasses[resultIndex]
+                      resultToneClasses[resultIndex],
                     )}
                   >
                     <span className="mr-2 text-xs uppercase tracking-[0.18em] text-muted-foreground">
@@ -358,12 +410,18 @@ export function AnalyzerWorkspace() {
                   <div className="grid gap-3 md:grid-cols-2">
                     <ClassificationChip
                       label={messages.analyzer.internalClassification}
-                      toneClassName={resolveClassificationTone(result.internal_prediction)}
-                      value={resolveClassificationLabel(result.internal_prediction)}
+                      toneClassName={resolveClassificationTone(
+                        result.internal_prediction,
+                      )}
+                      value={resolveClassificationLabel(
+                        result.internal_prediction,
+                      )}
                     />
                     <ClassificationChip
                       label={messages.analyzer.gptClassification}
-                      toneClassName={resolveClassificationTone(result.gpt_prediction)}
+                      toneClassName={resolveClassificationTone(
+                        result.gpt_prediction,
+                      )}
                       value={resolveClassificationLabel(result.gpt_prediction)}
                     />
                   </div>
@@ -381,7 +439,9 @@ export function AnalyzerWorkspace() {
                     <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
                       {messages.analyzer.summary}
                     </p>
-                    <p className="text-sm leading-7 text-foreground">{result.summary}</p>
+                    <p className="text-sm leading-7 text-foreground">
+                      {result.summary}
+                    </p>
                   </div>
 
                   <div className="space-y-3 rounded-[1.5rem] border border-border/70 bg-background/70 p-5">
@@ -417,7 +477,9 @@ export function AnalyzerWorkspace() {
                       {contentToShow ? (
                         <Button
                           className="rounded-full px-4"
-                          onClick={() => setIsContentExpanded((current) => !current)}
+                          onClick={() =>
+                            setIsContentExpanded((current) => !current)
+                          }
                           size="sm"
                           type="button"
                           variant="outline"
@@ -433,7 +495,7 @@ export function AnalyzerWorkspace() {
                       <pre
                         className={cn(
                           "mx-auto max-w-2xl whitespace-pre-wrap font-mono text-sm leading-7 text-foreground",
-                          isContentExpanded ? "" : "max-h-48 overflow-hidden"
+                          isContentExpanded ? "" : "max-h-48 overflow-hidden",
                         )}
                       >
                         {contentToShow}
@@ -453,7 +515,9 @@ export function AnalyzerWorkspace() {
                   {...RESULT_PANEL_TRANSITION}
                   className="mx-auto max-w-2xl rounded-[1.5rem] border border-dashed border-border bg-background/55 p-8 text-center"
                 >
-                  <p className="text-lg font-semibold text-foreground">{messages.analyzer.emptyTitle}</p>
+                  <p className="text-lg font-semibold text-foreground">
+                    {messages.analyzer.emptyTitle}
+                  </p>
                   <p className="mt-2 text-sm leading-7 text-muted-foreground">
                     {messages.analyzer.emptyDescription}
                   </p>

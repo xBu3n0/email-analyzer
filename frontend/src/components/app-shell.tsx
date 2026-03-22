@@ -4,7 +4,7 @@ import { Link, NavLink } from "react-router-dom";
 
 import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { useI18n } from "@/i18n/provider";
+import { useI18n } from "@/i18n/use-i18n";
 import { cn } from "@/lib/utils";
 import { contactLinks } from "@/site-config";
 
@@ -16,7 +16,7 @@ export function AppShell({ children }: AppShellProps) {
   const { messages } = useI18n();
   const navigationLinks = [
     { to: "/", label: messages.nav.analyzer },
-    { to: "/history", label: messages.nav.history }
+    { to: "/history", label: messages.nav.history },
   ];
 
   return (
@@ -24,10 +24,7 @@ export function AppShell({ children }: AppShellProps) {
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/86 backdrop-blur-xl">
         <div className="container">
           <div className="grid gap-4 py-4 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
-            <Link
-              className="flex min-w-0 items-center gap-3"
-              to="/"
-            >
+            <Link className="flex min-w-0 items-center gap-3" to="/">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/12 text-primary">
                 <Layers3 className="h-5 w-5" />
               </div>
@@ -35,7 +32,9 @@ export function AppShell({ children }: AppShellProps) {
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
                   {messages.shell.brand}
                 </p>
-                <p className="text-sm text-muted-foreground">{messages.shell.tagline}</p>
+                <p className="text-sm text-muted-foreground">
+                  {messages.shell.tagline}
+                </p>
               </div>
             </Link>
 
@@ -47,7 +46,7 @@ export function AppShell({ children }: AppShellProps) {
                     className={({ isActive }) =>
                       cn(
                         "text-sm text-muted-foreground transition hover:text-foreground",
-                        isActive && "text-foreground"
+                        isActive && "text-foreground",
                       )
                     }
                     to={item.to}
@@ -84,9 +83,7 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </header>
 
-      <div className="container pt-8 sm:pt-10">
-        {children}
-      </div>
+      <div className="container pt-8 sm:pt-10">{children}</div>
     </main>
   );
 }

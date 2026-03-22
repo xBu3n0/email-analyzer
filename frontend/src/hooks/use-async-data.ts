@@ -1,4 +1,4 @@
-import { DependencyList, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 interface AsyncDataState<T> {
   data: T | null;
@@ -8,20 +8,20 @@ interface AsyncDataState<T> {
 
 export function useAsyncData<T>(
   load: (signal: AbortSignal) => Promise<T>,
-  dependencies: DependencyList,
-  enabled = true
+  enabled = true,
+  reloadKey?: number | string,
 ) {
   const [state, setState] = useState<AsyncDataState<T>>({
     data: null,
     error: null,
-    isLoading: enabled
+    isLoading: enabled,
   });
 
   useEffect(() => {
     if (!enabled) {
       setState((current) => ({
         ...current,
-        isLoading: false
+        isLoading: false,
       }));
       return undefined;
     }
@@ -31,7 +31,7 @@ export function useAsyncData<T>(
     setState((current) => ({
       ...current,
       error: null,
-      isLoading: true
+      isLoading: true,
     }));
 
     void load(controller.signal)
@@ -43,7 +43,7 @@ export function useAsyncData<T>(
         setState({
           data,
           error: null,
-          isLoading: false
+          isLoading: false,
         });
       })
       .catch((requestError) => {
@@ -53,13 +53,16 @@ export function useAsyncData<T>(
 
         setState({
           data: null,
-          error: requestError instanceof Error ? requestError.message : "Request failed.",
-          isLoading: false
+          error:
+            requestError instanceof Error
+              ? requestError.message
+              : "Request failed.",
+          isLoading: false,
         });
       });
 
     return () => controller.abort();
-  }, dependencies);
+  }, [enabled, load, reloadKey]);
 
   return state;
 }

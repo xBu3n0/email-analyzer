@@ -1,5 +1,5 @@
 import { LOCALES, LOCALE_LABELS } from "@/config/app";
-import { useI18n } from "@/i18n/provider";
+import { useI18n } from "@/i18n/use-i18n";
 import { cn } from "@/lib/utils";
 
 export function LanguageToggle() {
@@ -19,7 +19,7 @@ export function LanguageToggle() {
             aria-pressed={locale === language}
             className={cn(
               "rounded-sm px-1.5 py-0 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground transition hover:text-foreground",
-              locale === language && "bg-primary/12 text-primary"
+              locale === language && "bg-primary/12 text-primary",
             )}
             onClick={() => setLocale(language)}
             type="button"

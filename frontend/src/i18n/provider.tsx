@@ -1,11 +1,11 @@
-import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, ReactNode, useEffect, useState } from "react";
 
 import {
   APP_STORAGE_KEYS,
   DEFAULT_LOCALE,
   INTL_LOCALES,
   LOCALES,
-  Locale
+  Locale,
 } from "@/config/app";
 import { Messages, translations } from "@/i18n/translations";
 
@@ -26,7 +26,10 @@ function getInitialLocale(): Locale {
   }
 
   return (
-    LOCALES.find((locale) => locale === window.localStorage.getItem(APP_STORAGE_KEYS.locale)) ??
+    LOCALES.find(
+      (locale) =>
+        locale === window.localStorage.getItem(APP_STORAGE_KEYS.locale),
+    ) ??
     (navigator.language.toLowerCase().startsWith(PORTUGUESE_LANGUAGE_PREFIX)
       ? "pt-BR"
       : DEFAULT_LOCALE)
@@ -56,8 +59,8 @@ export function I18nProvider({ children }: I18nProviderProps) {
         formatDate: (value) =>
           new Intl.DateTimeFormat(INTL_LOCALES[locale], {
             dateStyle: "medium",
-            timeStyle: "short"
-          }).format(new Date(value))
+            timeStyle: "short",
+          }).format(new Date(value)),
       }}
     >
       {children}
@@ -65,12 +68,4 @@ export function I18nProvider({ children }: I18nProviderProps) {
   );
 }
 
-export function useI18n() {
-  const context = useContext(I18nContext);
-
-  if (!context) {
-    throw new Error("useI18n must be used within I18nProvider.");
-  }
-
-  return context;
-}
+export { I18nContext };
