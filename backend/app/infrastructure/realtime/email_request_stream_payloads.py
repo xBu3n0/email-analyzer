@@ -49,6 +49,7 @@ def build_result_event(record: EmailRequestRecordModel) -> dict[str, object | No
         "score": score,
         "internal_prediction": record.internal_prediction,
         "gpt_prediction": record.gpt_prediction,
+        "productive_category": record.productive_category,
         "summary": record.summary or "Processing completed.",
         "suggested_response": record.suggested_response or "",
         "provider": "internal+gpt",

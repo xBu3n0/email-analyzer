@@ -41,6 +41,7 @@ class EmailRequestHistoryItemResponse(BaseModel):
     internal_prediction: bool | None = None
     gpt_prediction: bool | None = None
     productive: bool | None = None
+    productive_category: str | None = None
     provider: str | None = None
     email_content: str
     extracted_text_preview: str
@@ -60,6 +61,7 @@ class EmailRequestHistoryItemResponse(BaseModel):
             internal_prediction=record.internal_prediction,
             gpt_prediction=record.gpt_prediction,
             productive=_resolve_productive(record),
+            productive_category=record.productive_category,
             provider=_resolve_provider(record),
             email_content=record.email_content,
             extracted_text_preview=record.email_content[:400],
