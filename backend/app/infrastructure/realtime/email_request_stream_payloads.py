@@ -1,6 +1,9 @@
 from datetime import datetime, timezone
 
 from app.infrastructure.persistence.models import EmailRequestRecordModel
+from app.infrastructure.realtime.transient_email_request_store import (
+    TransientEmailRequestState,
+)
 
 
 def build_status_event(
@@ -19,7 +22,7 @@ def build_status_event(
 
 def build_processor_status_event(
     *,
-    record: EmailRequestRecordModel,
+    record: EmailRequestRecordModel | TransientEmailRequestState,
     processor: str,
 ) -> dict[str, object | None]:
     return build_status_event(
@@ -29,7 +32,9 @@ def build_processor_status_event(
     )
 
 
-def build_result_event(record: EmailRequestRecordModel) -> dict[str, object | None]:
+def build_result_event(
+    record: EmailRequestRecordModel | TransientEmailRequestState,
+) -> dict[str, object | None]:
     predictions = [
         value for value in (record.internal_prediction, record.gpt_prediction) if value is not None
     ]

@@ -17,6 +17,9 @@ async def stream_email_request(
         record = await container.email_request_repository.get_by_request_id(request_id)
 
         if record is None:
+            record = container.transient_email_request_store.get(request_id)
+
+        if record is None:
             await websocket.send_json(
                 {
                     "type": "error",

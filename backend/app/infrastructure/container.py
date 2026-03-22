@@ -14,6 +14,7 @@ from app.infrastructure.persistence import (
     SqlAlchemySessionManager,
 )
 from app.infrastructure.realtime import RequestStreamHub
+from app.infrastructure.realtime import TransientEmailRequestStore
 from app.infrastructure.settings import Settings
 
 
@@ -23,6 +24,7 @@ class AppContainer:
         self.session_manager = SqlAlchemySessionManager(database_url=settings.database_url)
         self.document_content_extractor = DefaultDocumentContentExtractor()
         self.request_stream_hub = RequestStreamHub()
+        self.transient_email_request_store = TransientEmailRequestStore()
         self.email_request_publisher = KafkaEmailRequestPublisher(
             bootstrap_servers=settings.kafka_bootstrap_servers,
             topic=settings.kafka_email_request_topic,
@@ -37,6 +39,7 @@ class AppContainer:
             internal_result_topic=settings.kafka_internal_result_topic,
             gpt_result_topic=settings.kafka_gpt_result_topic,
             repository=self.email_request_repository,
+            transient_store=self.transient_email_request_store,
             stream_hub=self.request_stream_hub,
         )
 
@@ -57,6 +60,7 @@ class AppContainer:
         return QueueEmailRequestUseCase(
             email_request_publisher=self.email_request_publisher,
             email_request_repository=self.email_request_repository,
+            email_request_runtime_store=self.transient_email_request_store,
             max_text_length=self.settings.max_text_length,
         )
 

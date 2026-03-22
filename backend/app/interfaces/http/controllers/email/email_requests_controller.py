@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 
 from app.application.errors import (
     EmailRequestPersistenceError,
@@ -91,6 +91,7 @@ async def queue_raw_email(
         return await _queue_email_text(
             use_case,
             email=EmailText(normalize_email_text(payload.email)),
+            persist_result=payload.persist_result,
         )
     except InvalidDomainException as exc:
         raise EmailRequestInvalidHttpException(detail=str(exc)) from exc
@@ -105,6 +106,7 @@ async def queue_raw_email(
 )
 async def upload_email_document(
     file: UploadFile = File(...),
+    persist_result: bool = Form(True),
     use_case: QueueEmailRequestUseCase = Depends(get_queue_email_request_use_case),
     document_content_extractor: DocumentContentExtractor = Depends(get_document_content_extractor),
 ) -> QueueEmailRequestResponse:
@@ -124,6 +126,7 @@ async def upload_email_document(
         email=document.text,
         source_type=document.source_type,
         filename=document.filename,
+        persist_result=persist_result,
     )
 
 
@@ -133,6 +136,7 @@ async def _queue_email_text(
     email: EmailText,
     source_type: EmailSourceType = EmailSourceType.RAW,
     filename: EmailFilename | None = None,
+    persist_result: bool = True,
 ) -> QueueEmailRequestResponse:
     try:
         queued_email_request = await use_case.execute(
@@ -140,6 +144,7 @@ async def _queue_email_text(
                 email=email,
                 source_type=source_type,
                 filename=filename,
+                persist_result=persist_result,
             )
         )
     except InvalidEmailRequestError as exc:

@@ -7,6 +7,7 @@ from aiokafka import AIOKafkaConsumer
 from app.infrastructure.persistence.email_request_repository import SqlAlchemyEmailRequestRepository
 from app.infrastructure.realtime import (
     RequestStreamHub,
+    TransientEmailRequestStore,
     build_processor_status_event,
     build_result_event,
 )
@@ -23,11 +24,13 @@ class KafkaProcessedEventConsumer:
         internal_result_topic: str,
         gpt_result_topic: str,
         repository: SqlAlchemyEmailRequestRepository,
+        transient_store: TransientEmailRequestStore,
         stream_hub: RequestStreamHub,
         missing_record_retry_attempts: int = 10,
         missing_record_retry_delay_seconds: float = 0.5,
     ) -> None:
         self._repository = repository
+        self._transient_store = transient_store
         self._stream_hub = stream_hub
         self._missing_record_retry_attempts = missing_record_retry_attempts
         self._missing_record_retry_delay_seconds = missing_record_retry_delay_seconds
@@ -126,11 +129,24 @@ class KafkaProcessedEventConsumer:
             if record is not None:
                 return record
 
+            transient_state = self._transient_store.apply_processing_result(
+                request_id=request_id,
+                processor=processor,
+                prediction=prediction,
+                content=content,
+                productive_category=productive_category,
+                summary=summary,
+                suggested_response=suggested_response,
+            )
+
+            if transient_state is not None:
+                return transient_state
+
             if attempt < self._missing_record_retry_attempts - 1:
                 await asyncio.sleep(self._missing_record_retry_delay_seconds)
 
         logger.warning(
-            "Dropping Kafka result event because request record was not found after retries.",
+            "Dropping Kafka result event because request state was not found after retries.",
             extra={"request_id": request_id, "processor": processor},
         )
         return None

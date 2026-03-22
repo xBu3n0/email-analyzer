@@ -8,6 +8,10 @@ from app.infrastructure.persistence.models import EmailRequestRecordModel
 
 class QueueRawEmailRequest(BaseModel):
     email: str = Field(..., description="Raw email content to enqueue for downstream processing.")
+    persist_result: bool = Field(
+        True,
+        description="Whether the analysis request should be stored in the database and appear in history.",
+    )
 
 
 class QueueEmailRequestResponse(BaseModel):
