@@ -178,8 +178,8 @@ Base técnica:
 
 - `lib/request.ts` encapsula `fetch`
 - `requestJson` e `requestVoid` padronizam leitura de erro por `detail`
-- `VITE_API_BASE_URL` pode sobrescrever a base HTTP; quando vazio, o frontend troca `web.<host>` por `api.<host>`
-- `VITE_ANALYSIS_WS_URL_TEMPLATE` pode sobrescrever o template do socket; quando vazio, o frontend troca `web.<host>` por `api.<host>`
+- `VITE_API_BASE_URL` define a base HTTP usada pelo frontend
+- `VITE_ANALYSIS_WS_URL_TEMPLATE` define o template do socket
 
 ## Estado e hooks
 
@@ -278,7 +278,7 @@ npm run format:check
 ## Build e entrega
 
 - em desenvolvimento, o Vite faz proxy de `/api` e suporta WebSocket
-- em acesso via Nginx, o frontend usa `api.<host>` automaticamente quando carregado em `web.<host>`
+- em acesso via Nginx, o frontend pode usar `/api` e `/api/ws/{requestId}` por meio do roteamento do Nginx
 - em produção, o build gera `dist/`
 - o container final do frontend serve os assets estáticos por Nginx
 - lint e formatação ficam disponíveis como tooling local do projeto, sem alterar o fluxo de build por padrão

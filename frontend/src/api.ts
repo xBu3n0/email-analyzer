@@ -1,5 +1,4 @@
 import { ANALYSIS_SOCKET, API_PATHS, RequestSourceType } from "@/config/app";
-import { resolveAnalysisSocketUrlTemplate } from "@/lib/backend-origin";
 import { requestJson, requestVoid } from "@/lib/request";
 
 interface RequestOptions {
@@ -137,10 +136,9 @@ function readBoolean(record: Record<string, unknown>, key: string) {
 }
 
 function buildAnalysisSocketUrl(requestId: string) {
-  const template = resolveAnalysisSocketUrlTemplate(
+  const template =
     import.meta.env.VITE_ANALYSIS_WS_URL_TEMPLATE?.trim() ||
-      ANALYSIS_SOCKET.urlTemplate,
-  );
+    ANALYSIS_SOCKET.urlTemplate;
   const resolvedPath = template.replace(
     ANALYSIS_SOCKET.requestIdToken,
     encodeURIComponent(requestId),
