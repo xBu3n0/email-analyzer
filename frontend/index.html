@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Email Productivity Analyzer</title>
+    <script>
+      (function () {
+        var storageKeys = {
+          locale: "email-productivity-locale",
+          theme: "email-productivity-theme"
+        };
+        var themes = ["light", "dark"];
+        var themeClassName = "dark";
+        var themeSettings = {
+          light: { backgroundColor: "hsl(42 24% 95%)", colorScheme: "light" },
+          dark: { backgroundColor: "hsl(214 30% 10%)", colorScheme: "dark" }
+        };
+        var locales = ["en", "pt-BR"];
+        var root = document.documentElement;
+        var storedTheme = window.localStorage.getItem(storageKeys.theme);
+        var storedLocale = window.localStorage.getItem(storageKeys.locale);
+        var theme =
+          themes.find(function (value) {
+            return value === storedTheme;
+          }) ||
+          (window.matchMedia("(prefers-color-scheme: dark)").matches ? themes[1] : themes[0]);
+        var locale =
+          locales.find(function (value) {
+            return value === storedLocale;
+          }) || locales[0];
+
+        root.classList.toggle(themeClassName, theme === themes[1]);
+        root.lang = locale;
+        root.style.colorScheme = themeSettings[theme].colorScheme;
+        root.style.backgroundColor = themeSettings[theme].backgroundColor;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
