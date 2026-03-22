@@ -102,6 +102,7 @@ class SqlAlchemyEmailRequestRepository:
         processor: str,
         prediction: bool,
         content: str | None = None,
+        productive_category: str | None = None,
         summary: str | None = None,
         suggested_response: str | None = None,
     ) -> EmailRequestRecordModel | None:
@@ -122,6 +123,7 @@ class SqlAlchemyEmailRequestRepository:
                     record.internal_prediction = prediction
                 elif processor == "gpt":
                     record.gpt_prediction = prediction
+                    record.productive_category = productive_category if prediction else None
                     record.summary = summary
                     record.suggested_response = suggested_response
                 else:

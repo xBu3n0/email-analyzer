@@ -20,6 +20,7 @@ class EmailRequestRecordModel(Base):
     status: Mapped[str] = mapped_column(String(64), nullable=False)
     internal_prediction: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     gpt_prediction: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    productive_category: Mapped[str | None] = mapped_column(String(128), nullable=True)
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     suggested_response: Mapped[str | None] = mapped_column(Text, nullable=True)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

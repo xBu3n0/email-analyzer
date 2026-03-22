@@ -30,6 +30,7 @@ class EmailRequestRepository(Protocol):
         processor: str,
         prediction: bool,
         content: str | None = None,
+        productive_category: str | None = None,
         summary: str | None = None,
         suggested_response: str | None = None,
     ) -> EmailRequestRecordModel | None: ...

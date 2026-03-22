@@ -3,6 +3,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 
+from sqlalchemy import inspect, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.infrastructure.persistence.models import Base
@@ -23,6 +24,7 @@ class SqlAlchemySessionManager:
     async def create_schema(self) -> None:
         async with self._engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
+            await connection.run_sync(self._ensure_email_request_columns)
 
     @asynccontextmanager
     async def session(self) -> AsyncIterator[AsyncSession]:
@@ -33,3 +35,22 @@ class SqlAlchemySessionManager:
             except Exception:
                 await session.rollback()
                 raise
+
+    @staticmethod
+    def _ensure_email_request_columns(connection) -> None:
+        inspector = inspect(connection)
+
+        if "email_requests_records" not in inspector.get_table_names():
+            return
+
+        existing_columns = {
+            column["name"] for column in inspector.get_columns("email_requests_records")
+        }
+
+        if "productive_category" not in existing_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE email_requests_records "
+                    "ADD COLUMN productive_category VARCHAR(128)"
+                )
+            )

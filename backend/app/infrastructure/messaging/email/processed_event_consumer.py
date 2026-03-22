@@ -78,6 +78,9 @@ class KafkaProcessedEventConsumer:
             processor=processor,
             prediction=prediction,
             content=payload.get("content") if isinstance(payload.get("content"), str) else None,
+            productive_category=payload.get("productive_category")
+            if isinstance(payload.get("productive_category"), str)
+            else None,
             summary=payload.get("summary") if isinstance(payload.get("summary"), str) else None,
             suggested_response=payload.get("suggested_response")
             if isinstance(payload.get("suggested_response"), str)
@@ -105,6 +108,7 @@ class KafkaProcessedEventConsumer:
         processor: str,
         prediction: bool,
         content: str | None = None,
+        productive_category: str | None = None,
         summary: str | None = None,
         suggested_response: str | None = None,
     ):
@@ -114,6 +118,7 @@ class KafkaProcessedEventConsumer:
                 processor=processor,
                 prediction=prediction,
                 content=content,
+                productive_category=productive_category,
                 summary=summary,
                 suggested_response=suggested_response,
             )
