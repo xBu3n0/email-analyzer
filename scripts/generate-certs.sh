@@ -28,6 +28,14 @@ KEY_ABS_PATH="${ROOT_DIR}/${KEY_PATH#./}"
 
 mkdir -p "$(dirname "$CERT_ABS_PATH")"
 
+SAN_ENTRIES=("DNS:${SERVER_NAME}" "DNS:localhost" "DNS:*.localhost" "IP:127.0.0.1")
+
+if [[ "$SERVER_NAME" != "localhost" ]]; then
+  SAN_ENTRIES+=("DNS:*.${SERVER_NAME}")
+fi
+
+SAN_VALUE="$(IFS=,; echo "${SAN_ENTRIES[*]}")"
+
 openssl req \
   -x509 \
   -nodes \
@@ -36,9 +44,8 @@ openssl req \
   -keyout "$KEY_ABS_PATH" \
   -out "$CERT_ABS_PATH" \
   -subj "/CN=${SERVER_NAME}" \
-  -addext "subjectAltName=DNS:${SERVER_NAME},DNS:localhost,IP:127.0.0.1"
+  -addext "subjectAltName=${SAN_VALUE}"
 
 echo "Generated TLS certificate:"
 echo "  Cert: $CERT_ABS_PATH"
 echo "  Key:  $KEY_ABS_PATH"
-
