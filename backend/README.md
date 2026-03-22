@@ -186,6 +186,7 @@ Campos de destaque:
 - origem do conteúdo (`raw`, `txt`, `pdf`)
 - status da solicitação
 - classificações persistidas
+- categoria produtiva quando o resultado classifica o e-mail como produtivo
 - resumo e resposta sugerida
 - datas de recebimento e criação
 
@@ -213,13 +214,13 @@ Mensagem publicada no tópico de entrada:
 Resultados consumidos:
 
 - processor interno publica `prediction`
-- processor LLM publica `prediction`, `summary` e `suggested_response`
+- processor LLM publica `prediction`, `productive_category`, `summary` e `suggested_response`
 
 Quando um resultado chega:
 
 - o repository atualiza o registro correspondente
 - o hub envia evento de status aos clientes conectados
-- quando a solicitação fica completa, o hub envia o payload final de resultado
+- quando a solicitação fica completa, o hub envia o payload final de resultado com classificação, categoria produtiva, resumo e resposta sugerida
 
 ## Padrões de implementação
 

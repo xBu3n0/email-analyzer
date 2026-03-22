@@ -5,6 +5,7 @@ SPA em React responsável por enviar o conteúdo para análise, acompanhar o pro
 ## Sumário
 
 - [Serviço](#serviço)
+- [Decisão de acesso](#decisão-de-acesso)
 - [Para que está sendo utilizado](#para-que-está-sendo-utilizado)
 - [Stack](#stack)
 - [Papel no fluxo](#papel-no-fluxo)
@@ -75,7 +76,7 @@ Motivação:
 
 ```mermaid
 flowchart TD
-    A["Usuario"] -->|"digita texto ou envia arquivo"| B["Analyzer Workspace"]
+    A["Usuário"] -->|"digita texto ou envia arquivo"| B["Página Analyzer"]
     B -->|"POST /api/email-requests"| C["Backend API"]
     B -->|"POST /api/email-requests/upload"| C
 
@@ -83,7 +84,7 @@ flowchart TD
     B -->|"abre WS /api/ws/request_id"| D["Analysis Stream"]
     D -->|"status e resultado"| B
 
-    A -->|"abre historico"| E["History Page"]
+    A -->|"abre histórico"| E["Página History"]
     E -->|"GET /api/email-requests/history"| C
     C -->|"itens paginados"| E
 
@@ -99,9 +100,8 @@ flowchart TD
 | `src/App.tsx`     | Composição principal, resolução de rotas e transição entre páginas |
 | `src/api.ts`      | Cliente HTTP/WebSocket da aplicação                                |
 | `src/config/`     | Constantes de contrato, chaves de storage e regras de rota         |
-| `src/features/`   | Fluxos maiores de produto                                          |
 | `src/pages/`      | Páginas roteáveis                                                  |
-| `src/components/` | Layout, componentes reutilizáveis e primitives de UI               |
+| `src/components/` | Layout, templates de página, componentes reutilizáveis e primitives de UI |
 | `src/hooks/`      | Hooks compartilhados                                               |
 | `src/i18n/`       | Provider, dicionário e formatação                                  |
 | `src/lib/`        | Utilitários pequenos, inclusive a camada base de `fetch`           |
@@ -130,22 +130,23 @@ O projeto usa descoberta automática de páginas a partir de `src/pages`.
 
 Esse padrão deixa a definição de rota próxima da página, sem arquivo central manual de mapping.
 
-### Páginas e features
+### Páginas e composição
 
 Padrão atual:
 
-- `pages/` mantém a entrada de cada rota
-- `features/` concentra fluxos mais densos
+- `pages/` concentra a lógica principal de cada rota
+- `components/` agrupa blocos reutilizáveis por contexto (`app`, `analyzer`, `history`, `feedback`, `page`, `templates`)
+- `components/templates/` padroniza a moldura visual das páginas
 
 Exemplo atual:
 
-- `pages/index.tsx` delega o fluxo principal para `features/analyzer/analyzer-workspace.tsx`
+- `pages/index.tsx` coordena o fluxo principal de envio e resultado
 - `pages/history.tsx` mantém a tela de histórico com paginação e deleção
 - `pages/not-found.tsx` cobre rotas inválidas
 
 ## Fluxo principal da análise
 
-O coração do produto está em `src/features/analyzer/analyzer-workspace.tsx`.
+O coração do produto está em `src/pages/index.tsx`, apoiado por componentes específicos do analyzer.
 
 Responsabilidades do componente:
 
@@ -158,9 +159,9 @@ Responsabilidades do componente:
 
 Padrão adotado:
 
-- um componente de feature orquestra o fluxo inteiro
+- a página orquestra o fluxo inteiro
 - `api.ts` concentra chamadas remotas
-- componentes visuais menores ficam em `components/`
+- o formulário e o painel de resultado ficam desacoplados em `components/analyzer/`
 
 ## Camada de API
 
@@ -188,6 +189,7 @@ Hooks atuais:
 
 - `use-async-data.ts`: padrão pequeno para carregamento assíncrono com `AbortController`
 - `use-theme.ts`: sincroniza tema com DOM e `localStorage`
+- `use-classification-presentation.ts`: centraliza rótulos e tons visuais das classificações
 
 Padrão adotado:
 
@@ -211,7 +213,7 @@ Depois disso:
 
 `i18n/provider.tsx` resolve:
 
-- idioma inicial a partir de `localStorage` ou `navigator.language`
+- idioma inicial com padrão em `pt-BR`, usando `localStorage` e `navigator.language` como apoio
 - troca de título da página
 - atualização de `document.documentElement.lang`
 - formatação de data por locale
@@ -223,16 +225,15 @@ Depois disso:
 `components/app-shell.tsx` monta:
 
 - cabeçalho fixo
-- navegação principal
-- links de contato para GitHub, LinkedIn, e-mail e WhatsApp
 - toggles de idioma e tema
 - container visual compartilhado entre páginas
+- footer público com links de referência e contato
 
 ## Componentes
 
 `src/components/` mistura dois tipos de peça:
 
-- componentes de composição da aplicação, como `app-shell`, `page-transition`, `animated-alert`
+- componentes de composição da aplicação, como `app-shell`, `site-footer`, `page-template`, `animated-alert`
 - componentes básicos em `components/ui/`, como `button`, `card`, `input`, `textarea`, `tabs`
 
 Padrão adotado:
@@ -284,7 +285,7 @@ npm run format:check
 ## Padrões práticos do código atual
 
 - alias `@` para imports a partir de `src`
-- páginas finas, feature principal mais concentrada
+- páginas coordenam o fluxo e delegam blocos reutilizáveis para `components/`
 - cliente de API centralizado
 - contratos do app em `config/app.ts`
 - animações localizadas com Framer Motion, sem estado global adicional

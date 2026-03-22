@@ -83,7 +83,7 @@ flowchart TD
 
     B -->|"atualiza registro persistido"| C
     B -->|"envia status e resultado final via WebSocket"| A
-    A -->|"consulta historico"| B
+    A -->|"consulta histórico"| B
     B -->|"retorna itens persistidos"| A
 ```
 
@@ -91,7 +91,7 @@ flowchart TD
 
 | Tipo | Itens |
 | --- | --- |
-| Funcionalidades implementadas | submissão de e-mail em texto bruto; submissão de arquivo `.txt` ou `.pdf`; normalização de conteúdo no backend antes da fila; extração de texto no backend; persistência do histórico de análises em PostgreSQL; processamento assíncrono com Kafka; streaming do andamento e do resultado via WebSocket; visualização de histórico paginado; exclusão de análises do histórico; tema claro/escuro persistido; internacionalização `en` e `pt-BR`; link de contato por WhatsApp no frontend |
+| Funcionalidades implementadas | submissão de e-mail em texto bruto; submissão de arquivo `.txt` ou `.pdf`; normalização de conteúdo no backend antes da fila; extração de texto no backend; persistência do histórico de análises em PostgreSQL; processamento assíncrono com Kafka; streaming do andamento e do resultado via WebSocket; visualização de histórico paginado; exclusão de análises do histórico; classificação de produtividade com categoria quando aplicável; tema claro/escuro persistido; internacionalização `en` e `pt-BR`; link de contato por WhatsApp no frontend |
 | Limitações atuais | `internal-email-processor` ainda está implementado com uma heurística simples e hoje representa apenas o slot do processor interno; `llm-email-processor` depende de um endpoint OpenAI-compatible configurado por ambiente; a pasta `model/` ainda não participa do fluxo principal |
 
 ## Decisão sobre autenticação
@@ -142,6 +142,7 @@ Evento final do WebSocket:
   "filename": null,
   "character_count": 1234,
   "productive": true,
+  "productive_category": "meeting",
   "score": 1.0,
   "internal_prediction": true,
   "gpt_prediction": true,
@@ -176,7 +177,7 @@ Worker Kafka que chama uma API OpenAI-compatible configurada por ambiente.
 | Tipo | Worker Kafka conectado a uma API OpenAI-compatible |
 | Uso atual | Consome mensagens do tópico de solicitações |
 | Resolução de modelo | Resolve um modelo automaticamente se `LLM_PROCESSOR_OPENAI_MODEL` não estiver definido |
-| Contrato do modelo | JSON com `productive`, `summary` e `suggested_response` |
+| Contrato do modelo | JSON com `productive`, `productive_category`, `summary` e `suggested_response` |
 | Idioma de saída | Usa o idioma dominante do e-mail; se não conseguir identificar com confiança, usa português do Brasil |
 | Saída atual | Publica o resultado no tópico GPT |
 
@@ -187,7 +188,7 @@ Ele pode apontar tanto para a API da OpenAI quanto para um endpoint local compat
 | Item | Detalhe |
 | --- | --- |
 | Tabela principal | `email_requests_records` |
-| Campos persistidos | `request_id`, `email_content`, `source_type`, `filename`, `character_count`, `topic`, `status`, `internal_prediction`, `gpt_prediction`, `summary`, `suggested_response`, `received_at`, `created_at` |
+| Campos persistidos | `request_id`, `email_content`, `source_type`, `filename`, `character_count`, `topic`, `status`, `internal_prediction`, `gpt_prediction`, `productive_category`, `summary`, `suggested_response`, `received_at`, `created_at` |
 
 O histórico exibido no frontend é derivado diretamente desses registros.
 
