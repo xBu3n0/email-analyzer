@@ -31,6 +31,7 @@ Em outras palavras:
 ## Estrutura sugerida
 
 - `src/`: código de preparação, treino, avaliação e exportação de modelos
+- `requirements.txt`: dependências locais do ambiente de estudo
 - `datasets/`: bases locais de treino, validação e teste
 - `artifacts/`: modelos exportados, vocabulários, serializações e outros artefatos gerados
 - `notebooks/`: exploração, análise de dados e experimentos

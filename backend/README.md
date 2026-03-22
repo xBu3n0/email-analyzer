@@ -32,7 +32,7 @@ API assíncrona em FastAPI responsável por receber solicitações de análise, 
 | Uso | Como o backend participa |
 | --- | --- |
 | Receber solicitações | Aceita texto bruto e upload de arquivos `.txt` e `.pdf` |
-| Validar e normalizar | Valida tamanho do texto, origem do conteúdo e extração de arquivos |
+| Validar e normalizar | Padroniza trim, quebras de linha e espaços inúteis antes de validar o conteúdo |
 | Persistir histórico | Salva a solicitação e os resultados em `email_requests_records` |
 | Publicar para processamento | Envia o payload normalizado para o Kafka |
 | Consolidar resultados | Consome resultados dos dois processors e atualiza o registro salvo |
@@ -112,6 +112,8 @@ Padrão adotado:
 - validação próxima ao dado
 - tipos explícitos para evitar strings soltas se espalhando pelo código
 - entidades pequenas, orientadas a contrato
+- `normalize_email_text(...)` concentra a transformação do conteúdo recebido
+- `EmailText` valida apenas texto já normalizado, sem mutação implícita
 
 ### `application`
 
@@ -146,6 +148,7 @@ Pontos importantes:
 - `AppContainer.initialize()` cria o schema e inicia publisher + consumer.
 - `SqlAlchemySessionManager` encapsula commit/rollback por contexto.
 - `KafkaProcessedEventConsumer` reconcilia resultados assíncronos com retry curto quando o registro ainda não foi persistido.
+- `DefaultDocumentContentExtractor` normaliza o texto extraído antes de criar `EmailText`
 
 ### `interfaces/http`
 
@@ -162,6 +165,7 @@ Padrão adotado:
 - controllers finos
 - validação de contrato na borda com Pydantic/FastAPI
 - mapeamento explícito de exceções para status HTTP
+- payload bruto é normalizado na borda HTTP antes de entrar no domínio
 
 ## Bootstrap e ciclo de vida
 
@@ -231,6 +235,7 @@ Quando um resultado chega:
 Cobertura atual:
 
 - `tests/unit/value_objects/`: validações dos value objects de e-mail e health
+- `tests/unit/test_email_text_normalization.py`: normalização aplicada ao conteúdo documental antes da fila
 
 Estado atual:
 

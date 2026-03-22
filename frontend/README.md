@@ -30,6 +30,16 @@ SPA em React responsável por enviar o conteúdo para análise, acompanhar o pro
 | Integrações | Backend HTTP, WebSocket de análise, variáveis `VITE_*` |
 | Objetivo | Submeter conteúdo, acompanhar processamento e exibir resultados e histórico |
 
+## Decisão de acesso
+
+O frontend foi mantido sem autenticação na experiência atual.
+
+Motivação:
+
+- permitir acesso imediato à aplicação
+- reduzir atrito para envio e leitura do resultado
+- evitar dependência de manual, onboarding ou instruções adicionais só para começar a usar a plataforma
+
 ## Para que está sendo utilizado
 
 | Uso | Como o frontend participa |
@@ -39,7 +49,7 @@ SPA em React responsável por enviar o conteúdo para análise, acompanhar o pro
 | Exibição do resultado | Mostra decisão final, score, resumo, resposta sugerida e preview do conteúdo |
 | Consulta de histórico | Busca a lista paginada de análises persistidas |
 | Gestão do histórico | Permite excluir solicitações salvas |
-| Experiência do usuário | Mantém idioma, tema e navegação da aplicação |
+| Experiência do usuário | Mantém idioma, tema, navegação e links públicos de contato |
 
 ## Stack
 
@@ -50,6 +60,7 @@ SPA em React responsável por enviar o conteúdo para análise, acompanhar o pro
 | Navegação | React Router |
 | UI | Tailwind CSS, componentes locais no estilo shadcn |
 | Motion | Framer Motion |
+| Qualidade | ESLint e Prettier configurados via `package.json` |
 
 ## Papel no fluxo
 
@@ -213,7 +224,7 @@ Depois disso:
 
 - cabeçalho fixo
 - navegação principal
-- links de contato
+- links de contato para GitHub, LinkedIn, e-mail e WhatsApp
 - toggles de idioma e tema
 - container visual compartilhado entre páginas
 
@@ -247,12 +258,20 @@ Variáveis mais relevantes:
 - `VITE_CONTACT_PHONE`
 - `FRONTEND_DEV_PROXY_TARGET`
 
+Observação:
+
+- `VITE_CONTACT_PHONE` é transformado em link `https://wa.me/...` no shell público da aplicação
+
 ## Scripts
 
 ```bash
 npm run dev
 npm run build
 npm run preview
+npm run lint
+npm run lint:fix
+npm run format
+npm run format:check
 ```
 
 ## Build e entrega
@@ -260,6 +279,7 @@ npm run preview
 - em desenvolvimento, o Vite faz proxy de `/api` e suporta WebSocket
 - em produção, o build gera `dist/`
 - o container final do frontend serve os assets estáticos por Nginx
+- lint e formatação ficam disponíveis como tooling local do projeto, sem alterar o fluxo de build por padrão
 
 ## Padrões práticos do código atual
 

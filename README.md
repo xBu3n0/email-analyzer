@@ -12,6 +12,7 @@ Para um resumo operacional curto voltado a agentes e contribuidores, consulte `A
 - [Documentação por serviço](#documentação-por-serviço)
 - [Arquitetura atual](#arquitetura-atual)
 - [Estado atual do produto](#estado-atual-do-produto)
+- [Decisão sobre autenticação](#decisão-sobre-autenticação)
 - [Contratos principais](#contratos-principais)
 - [Workers](#workers)
 - [Banco de dados](#banco-de-dados)
@@ -33,9 +34,14 @@ Para um resumo operacional curto voltado a agentes e contribuidores, consulte `A
 | `frontend/` | SPA em React + Vite com Tailwind, roteamento baseado em arquivos, i18n, tema claro/escuro e histórico |
 | `classical-email-processor/` | Worker Kafka reservado ao processor clássico de ML para e-mails |
 | `llm-email-processor/` | Worker Kafka que usa uma API OpenAI-compatible para gerar classificação, resumo e resposta sugerida |
-| `model/` | Espaço reservado para um futuro serviço de modelo dedicado |
+| `model/` | Workspace offline para análise, estudo, treinamento e testes dos modelos candidatos ao `classical-email-processor` |
 | `nginx/` | Proxy reverso e TLS para os fluxos Docker |
 | `scripts/` | Utilitários para gerar ambiente, certificados e subir a stack local/Docker |
+
+| Acesso | URL |
+| --- | --- |
+| Ambiente publicado | `https://mbueno.xyz/` |
+| Infraestrutura de visualização | deploy em instância Amazon EC2 na AWS |
 
 ## Documentação por serviço
 
@@ -45,6 +51,7 @@ Para um resumo operacional curto voltado a agentes e contribuidores, consulte `A
 | Backend | [`backend/README.md`](/home/bueno/github/desafio-autou/backend/README.md) |
 | Processor clássico | código e configuração em [`classical-email-processor/`](/home/bueno/github/desafio-autou/classical-email-processor) |
 | Processor LLM | código e configuração em [`llm-email-processor/`](/home/bueno/github/desafio-autou/llm-email-processor) |
+| Workspace de modelos | [`model/README.md`](/home/bueno/github/desafio-autou/model/README.md) |
 
 ## Arquitetura atual
 
@@ -84,8 +91,20 @@ flowchart TD
 
 | Tipo | Itens |
 | --- | --- |
-| Funcionalidades implementadas | submissão de e-mail em texto bruto; submissão de arquivo `.txt` ou `.pdf`; extração de texto no backend; persistência do histórico de análises em PostgreSQL; processamento assíncrono com Kafka; streaming do andamento e do resultado via WebSocket; visualização de histórico paginado; exclusão de análises do histórico; tema claro/escuro persistido; internacionalização `en` e `pt-BR` |
+| Funcionalidades implementadas | submissão de e-mail em texto bruto; submissão de arquivo `.txt` ou `.pdf`; normalização de conteúdo no backend antes da fila; extração de texto no backend; persistência do histórico de análises em PostgreSQL; processamento assíncrono com Kafka; streaming do andamento e do resultado via WebSocket; visualização de histórico paginado; exclusão de análises do histórico; tema claro/escuro persistido; internacionalização `en` e `pt-BR`; link de contato por WhatsApp no frontend |
 | Limitações atuais | `classical-email-processor` ainda está implementado com uma heurística simples e hoje representa apenas o slot do processor clássico; `llm-email-processor` depende de um endpoint OpenAI-compatible configurado por ambiente; a pasta `model/` ainda não participa do fluxo principal |
+
+## Decisão sobre autenticação
+
+Neste momento a aplicação não exige autenticação para uso da plataforma.
+
+Essa decisão foi intencional para manter a experiência o mais intuitiva e simples possível:
+
+- acesso direto à aplicação sem etapa adicional de cadastro ou login
+- menor atrito para testar o fluxo principal de análise
+- uso imediato sem depender de manual, onboarding ou instruções extras para entrar na plataforma
+
+Se o sistema evoluir para um contexto com múltiplos perfis, dados sensíveis ou regras de acesso, autenticação e autorização passam a ser uma evolução natural do produto.
 
 ## Contratos principais
 
@@ -158,6 +177,7 @@ Worker Kafka que chama uma API OpenAI-compatible configurada por ambiente.
 | Uso atual | Consome mensagens do tópico de solicitações |
 | Resolução de modelo | Resolve um modelo automaticamente se `LLM_PROCESSOR_OPENAI_MODEL` não estiver definido |
 | Contrato do modelo | JSON com `productive`, `summary` e `suggested_response` |
+| Idioma de saída | Usa o idioma dominante do e-mail; se não conseguir identificar com confiança, usa português do Brasil |
 | Saída atual | Publica o resultado no tópico GPT |
 
 Ele pode apontar tanto para a API da OpenAI quanto para um endpoint local compatível, dependendo das variáveis de ambiente.
@@ -208,6 +228,10 @@ Forçar recriação a partir do template:
 | Kafka | `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_EMAIL_REQUEST_TOPIC`, `KAFKA_INTERNAL_RESULT_TOPIC`, `KAFKA_GPT_RESULT_TOPIC` e consumer groups |
 | Worker LLM | `LLM_PROCESSOR_OPENAI_BASE_URL`, `LLM_PROCESSOR_OPENAI_API_KEY`, `LLM_PROCESSOR_OPENAI_MODEL` |
 | Frontend | `VITE_API_BASE_URL`, `VITE_ANALYSIS_WS_URL_TEMPLATE`, `VITE_GITHUB_URL`, `VITE_LINKEDIN_URL`, `VITE_CONTACT_EMAIL`, `VITE_CONTACT_PHONE` |
+
+Observação:
+
+- `VITE_CONTACT_PHONE` é usado pelo frontend para montar o link público de WhatsApp
 
 ## Execução local
 
@@ -295,8 +319,9 @@ O projeto inclui `AKHQ` nos compose files para inspecionar Kafka localmente.
 
 | Tipo | Itens |
 | --- | --- |
-| Workflows em `.github/workflows` | `ci.yml`: executa testes backend e build do frontend; `deploy-aws-ec2.yml`: deploy para EC2 após CI no `main`, ou manualmente |
-| Secrets exigidos no deploy | `AWS_EC2_HOST`, `AWS_EC2_USER`, `AWS_EC2_SSH_KEY`, `AWS_ENV_DOCKER`, `AWS_APP_DIR`, `AWS_TLS_CERT`, `AWS_TLS_KEY` |
+| Workflows em `.github/workflows` | `ci.yml`: executa testes backend e build do frontend; `deploy-aws-ec2.yml`: conecta em uma instância Amazon EC2 na AWS, executa `git pull` no projeto já provisionado e reinicia os containers |
+| Visualização publicada | a aplicação exposta em `https://mbueno.xyz/` é servida a partir desse deploy em EC2 |
+| Secrets exigidos no deploy | `AWS_EC2_HOST`, `AWS_EC2_USER`, `AWS_EC2_SSH_KEY`, `AWS_ENV_DOCKER`, `AWS_APP_DIR` |
 
 ## Próximos passos naturais
 
