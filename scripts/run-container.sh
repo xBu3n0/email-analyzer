@@ -5,6 +5,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODE="${1:-dev}"
 ACTION="${2:-up}"
+USAGE="Usage: ./scripts/run-container.sh [dev|prod] [up|down|restart|logs]"
 
 ENV_FILE="${ROOT_DIR}/.env.docker"
 
@@ -30,7 +31,7 @@ case "$MODE" in
     ;;
   *)
     echo "Unsupported mode: $MODE"
-    echo "Usage: ./scripts/run-container.sh [dev|prod] [up|down|restart|logs]"
+    echo "$USAGE"
     exit 1
     ;;
 esac
@@ -69,8 +70,7 @@ case "$ACTION" in
     ;;
   *)
     echo "Unsupported action: $ACTION"
-    echo "Usage: ./scripts/run-container.sh [dev|prod] [up|down|restart|logs]"
+    echo "$USAGE"
     exit 1
     ;;
 esac
-
