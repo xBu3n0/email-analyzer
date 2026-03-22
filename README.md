@@ -32,9 +32,9 @@ Para um resumo operacional curto voltado a agentes e contribuidores, consulte `A
 | --- | --- |
 | `backend/` | API FastAPI organizada em camadas (`domain`, `application`, `infrastructure`, `interfaces`) |
 | `frontend/` | SPA em React + Vite com Tailwind, roteamento baseado em arquivos, i18n, tema claro/escuro e histórico |
-| `classical-email-processor/` | Worker Kafka reservado ao processor clássico de ML para e-mails |
+| `internal-email-processor/` | Worker Kafka reservado ao processor interno de classificação de e-mails |
 | `llm-email-processor/` | Worker Kafka que usa uma API OpenAI-compatible para gerar classificação, resumo e resposta sugerida |
-| `model/` | Workspace offline para análise, estudo, treinamento e testes dos modelos candidatos ao `classical-email-processor` |
+| `model/` | Workspace offline para análise, estudo, treinamento e testes dos modelos candidatos ao `internal-email-processor` |
 | `nginx/` | Proxy reverso e TLS para os fluxos Docker |
 | `scripts/` | Utilitários para gerar ambiente, certificados e subir a stack local/Docker |
 
@@ -49,7 +49,7 @@ Para um resumo operacional curto voltado a agentes e contribuidores, consulte `A
 | --- | --- |
 | Frontend | [`frontend/README.md`](/home/bueno/github/desafio-autou/frontend/README.md) |
 | Backend | [`backend/README.md`](/home/bueno/github/desafio-autou/backend/README.md) |
-| Processor clássico | código e configuração em [`classical-email-processor/`](/home/bueno/github/desafio-autou/classical-email-processor) |
+| Processor interno | código e configuração em [`internal-email-processor/`](/home/bueno/github/desafio-autou/internal-email-processor) |
 | Processor LLM | código e configuração em [`llm-email-processor/`](/home/bueno/github/desafio-autou/llm-email-processor) |
 | Workspace de modelos | [`model/README.md`](/home/bueno/github/desafio-autou/model/README.md) |
 
@@ -59,7 +59,7 @@ Para um resumo operacional curto voltado a agentes e contribuidores, consulte `A
 | --- | --- |
 | 1 | O usuário envia texto bruto ou um arquivo `.txt`/`.pdf` pelo frontend |
 | 2 | O backend valida/extrai o conteúdo, persiste a solicitação no PostgreSQL e publica a mensagem em Kafka |
-| 3 | O `classical-email-processor` consome a solicitação e publica uma classificação clássica |
+| 3 | O `internal-email-processor` consome a solicitação e publica uma classificação interna |
 | 4 | O `llm-email-processor` consome a mesma solicitação e publica classificação, resumo e resposta sugerida |
 | 5 | O backend consome os resultados, atualiza o registro persistido e transmite o progresso/resultado final via WebSocket |
 | 6 | O frontend acompanha o processamento em tempo real e também exibe o histórico salvo com paginação e exclusão |
@@ -72,7 +72,7 @@ flowchart TD
     B -->|"persiste solicitacao inicial"| C[("PostgreSQL")]
     B -->|"publica solicitacao"| D[("Kafka<br/>KAFKA_EMAIL_REQUEST_TOPIC")]
 
-    D --> E["Classical Email Processor"]
+    D --> E["Internal Email Processor"]
     D --> F["LLM Email Processor"]
 
     E -->|"prediction"| G[("Kafka<br/>KAFKA_INTERNAL_RESULT_TOPIC")]
@@ -92,7 +92,7 @@ flowchart TD
 | Tipo | Itens |
 | --- | --- |
 | Funcionalidades implementadas | submissão de e-mail em texto bruto; submissão de arquivo `.txt` ou `.pdf`; normalização de conteúdo no backend antes da fila; extração de texto no backend; persistência do histórico de análises em PostgreSQL; processamento assíncrono com Kafka; streaming do andamento e do resultado via WebSocket; visualização de histórico paginado; exclusão de análises do histórico; tema claro/escuro persistido; internacionalização `en` e `pt-BR`; link de contato por WhatsApp no frontend |
-| Limitações atuais | `classical-email-processor` ainda está implementado com uma heurística simples e hoje representa apenas o slot do processor clássico; `llm-email-processor` depende de um endpoint OpenAI-compatible configurado por ambiente; a pasta `model/` ainda não participa do fluxo principal |
+| Limitações atuais | `internal-email-processor` ainda está implementado com uma heurística simples e hoje representa apenas o slot do processor interno; `llm-email-processor` depende de um endpoint OpenAI-compatible configurado por ambiente; a pasta `model/` ainda não participa do fluxo principal |
 
 ## Decisão sobre autenticação
 
@@ -154,13 +154,13 @@ Evento final do WebSocket:
 
 ## Workers
 
-### `classical-email-processor`
+### `internal-email-processor`
 
-Serviço reservado ao processor clássico.
+Serviço reservado ao processor interno.
 
 | Aspecto | Detalhe |
 | --- | --- |
-| Tipo | Serviço reservado ao processor clássico |
+| Tipo | Serviço reservado ao processor interno |
 | Uso atual | Consome mensagens do tópico de solicitações |
 | Implementação atual | Aplica uma heurística simples baseada em palavras-chave e tamanho do conteúdo |
 | Saída atual | Publica apenas a classificação interna |
@@ -196,7 +196,7 @@ O histórico exibido no frontend é derivado diretamente desses registros.
 | Variável | Uso |
 | --- | --- |
 | `KAFKA_EMAIL_REQUEST_TOPIC` | Entrada das solicitações |
-| `KAFKA_INTERNAL_RESULT_TOPIC` | Resultado do worker clássico |
+| `KAFKA_INTERNAL_RESULT_TOPIC` | Resultado do worker interno |
 | `KAFKA_GPT_RESULT_TOPIC` | Resultado do worker LLM |
 
 O backend publica no tópico de entrada e consome os dois tópicos de resultado para atualizar o banco e o WebSocket.
@@ -281,8 +281,8 @@ Antes da primeira execução Docker:
 
 | Arquivo | Uso | Serviços | Características |
 | --- | --- | --- | --- |
-| `compose.dev.yml` | Stack de desenvolvimento com hot reload | `postgres`, `kafka`, `akhq`, `classical-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | backend com `uvicorn --reload`; frontend com Vite dev server; bind mount de `backend/` e `frontend/`; Nginx roteando `/api/*` para o backend e demais requests para o frontend |
-| `compose.yml` | Stack estilo produção | `postgres`, `kafka`, `akhq`, `classical-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | backend sem `--reload`; frontend servido por imagem de produção; Nginx termina TLS e expõe `80` e `443` |
+| `compose.dev.yml` | Stack de desenvolvimento com hot reload | `postgres`, `kafka`, `akhq`, `internal-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | backend com `uvicorn --reload`; frontend com Vite dev server; bind mount de `backend/` e `frontend/`; Nginx roteando `/api/*` para o backend e demais requests para o frontend |
+| `compose.yml` | Stack estilo produção | `postgres`, `kafka`, `akhq`, `internal-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | backend sem `--reload`; frontend servido por imagem de produção; Nginx termina TLS e expõe `80` e `443` |
 
 ## TLS e Nginx
 
@@ -325,7 +325,7 @@ O projeto inclui `AKHQ` nos compose files para inspecionar Kafka localmente.
 
 ## Próximos passos naturais
 
-- substituir a heurística atual do `classical-email-processor` pela implementação clássica final, se esse processor permanecer no pipeline
+- substituir a heurística atual do `internal-email-processor` pela implementação clássica final, se esse processor permanecer no pipeline
 - decidir o papel da pasta `model/` no pipeline final
 - adicionar autenticação e controle de acesso se o sistema deixar de ser ambiente local/demo
 - expandir testes de integração para cobrir Kafka, banco e WebSocket

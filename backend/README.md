@@ -24,7 +24,7 @@ API assíncrona em FastAPI responsável por receber solicitações de análise, 
 | Serviço | Backend HTTP + WebSocket da aplicação |
 | Tecnologia principal | FastAPI |
 | Entrada principal | Requisições HTTP e conexões WebSocket do frontend |
-| Integrações | PostgreSQL, Kafka, processor clássico e processor LLM |
+| Integrações | PostgreSQL, Kafka, processor interno e processor LLM |
 | Objetivo | Orquestrar o fluxo de análise de e-mails e manter o histórico persistido |
 
 ## Para que está sendo utilizado
@@ -58,7 +58,7 @@ API assíncrona em FastAPI responsável por receber solicitações de análise, 
 | 2 | Valida o conteúdo e extrai texto quando necessário |
 | 3 | Persiste a solicitação com status inicial no banco |
 | 4 | Publica a mensagem normalizada no tópico de entrada do Kafka |
-| 5 | Consome os resultados dos processors clássico e LLM |
+| 5 | Consome os resultados dos processors interno e LLM |
 | 6 | Atualiza o registro salvo |
 | 7 | Transmite progresso e resultado final por WebSocket |
 
@@ -71,10 +71,10 @@ flowchart TD
     B -->|"persiste inicial"| C[("PostgreSQL")]
     B -->|"publica solicitacao"| D[("Kafka request topic")]
 
-    D --> E["Classical Processor"]
+    D --> E["Internal Processor"]
     D --> F["LLM Processor"]
 
-    E -->|"prediction"| G[("Kafka classical result")]
+    E -->|"prediction"| G[("Kafka internal result")]
     F -->|"prediction + summary"| H[("Kafka llm result")]
 
     G -->|"consumer backend"| B
@@ -212,7 +212,7 @@ Mensagem publicada no tópico de entrada:
 
 Resultados consumidos:
 
-- processor clássico publica `prediction`
+- processor interno publica `prediction`
 - processor LLM publica `prediction`, `summary` e `suggested_response`
 
 Quando um resultado chega:
