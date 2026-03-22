@@ -36,6 +36,8 @@ function toWhatsappLink(value: string | null) {
 const email = readValue(import.meta.env.VITE_CONTACT_EMAIL);
 const phone = readValue(import.meta.env.VITE_CONTACT_PHONE);
 
+export const publicWebsiteUrl = "https://mbueno.xyz/";
+
 export const contactLinks = [
   {
     label: "github" as ContactLinkLabel,

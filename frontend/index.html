@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Email Productivity Analyzer</title>
+    <title>AutoU - Email Productivity Analyzer</title>
     <script>
       (function () {
         var storageKeys = {
@@ -30,7 +30,7 @@
         var locale =
           locales.find(function (value) {
             return value === storedLocale;
-          }) || locales[0];
+          }) || "pt-BR";
 
         root.classList.toggle(themeClassName, theme === themes[1]);
         root.lang = locale;

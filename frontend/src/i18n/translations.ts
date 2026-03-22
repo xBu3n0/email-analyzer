@@ -7,6 +7,9 @@ const enMessages = {
   shell: {
     brand: "Email Productivity Analyzer",
     tagline: "Upload content and review the result",
+    footerTitle: "mbueno.xyz",
+    footerDescription: "Public access to the application.",
+    footerContactTitle: "Contact",
   },
   nav: {
     analyzer: "Analyzer",
@@ -29,11 +32,17 @@ const enMessages = {
   },
   analyzer: {
     submitTitle: "Submit content",
-    submitDescription: "Send raw text or upload a `pdf`/`txt` file.",
-    rawTextTab: "Raw Text",
+    submitTextDescription:
+      "Paste the email content to analyze the message directly.",
+    submitFileDescription:
+      "Upload a `pdf` or `txt` file to analyze the email content from a document.",
+    rawTextTab: "Type text",
     fileTab: "File Upload",
     contentLabel: "Email content",
-    contentPlaceholder: "Paste the email body here",
+    contentPlaceholder: "Paste the email content that should be analyzed.",
+    contentTextHint: "Use the email body text for the analysis.",
+    contentFileHint: "PDF and TXT files are accepted for document analysis.",
+    characterCount: "Characters",
     fileLabel: "Upload a PDF or TXT file",
     chooseDocument: "Choose a document",
     noFileSelected: "No file selected",
@@ -47,9 +56,9 @@ const enMessages = {
     processingResult: "Analysis in progress. Waiting for the result...",
     liveStreamError: "Unable to receive the analysis result.",
     analyzeButton: "Analyze email",
+    openHistory: "View history",
     resultTitle: "Analysis result",
-    resultDescription:
-      "After submission, the analysis starts and this area updates automatically until the final result is ready.",
+    resultDescription: "The analysis updates automatically until completion.",
     requestId: "Request id",
     requestStatus: "Request status",
     requestSource: "Request source",
@@ -81,12 +90,11 @@ const enMessages = {
     preview: "Extracted preview",
     previewDescription: "First parsed characters before classification",
     openSavedRequest: "Open saved request",
-    emptyTitle: "No analysis yet",
-    emptyDescription: "Submit content to see the result.",
   },
   history: {
     title: "Request history",
     description: "Saved analysis requests and responses.",
+    openAnalyzer: "New analysis",
     errorTitle: "History error",
     loadError: "Unable to load request history.",
     loading: "Loading history...",
@@ -144,7 +152,7 @@ const enMessages = {
   sourceType: {
     pdf: "PDF",
     txt: "TXT",
-    raw: "Raw text",
+    raw: "Typed text",
   },
 };
 
@@ -159,6 +167,9 @@ export const translations: Record<Locale, Messages> = {
     shell: {
       brand: "Analisador de Produtividade de E-mails",
       tagline: "Envie o conteúdo e revise o resultado",
+      footerTitle: "mbueno.xyz",
+      footerDescription: "Acesso público à aplicação.",
+      footerContactTitle: "Contato",
     },
     nav: {
       analyzer: "Analisador",
@@ -181,12 +192,19 @@ export const translations: Record<Locale, Messages> = {
     },
     analyzer: {
       submitTitle: "Enviar conteúdo",
-      submitDescription:
-        "Envie texto bruto ou faça upload de um arquivo `pdf`/`txt`.",
-      rawTextTab: "Texto bruto",
+      submitTextDescription:
+        "Cole o conteúdo do e-mail para analisar a mensagem diretamente.",
+      submitFileDescription:
+        "Envie um arquivo `pdf` ou `txt` para analisar o conteúdo do e-mail a partir de um documento.",
+      rawTextTab: "Digitar texto",
       fileTab: "Upload de arquivo",
       contentLabel: "Conteúdo do e-mail",
-      contentPlaceholder: "Cole aqui o corpo do e-mail",
+      contentPlaceholder:
+        "Cole aqui o conteúdo do e-mail que deve ser analisado.",
+      contentTextHint: "Use o texto do corpo do e-mail para a análise.",
+      contentFileHint:
+        "Arquivos PDF e TXT são aceitos para análise por documento.",
+      characterCount: "Caracteres",
       fileLabel: "Envie um arquivo PDF ou TXT",
       chooseDocument: "Escolher documento",
       noFileSelected: "Nenhum arquivo selecionado",
@@ -200,9 +218,10 @@ export const translations: Record<Locale, Messages> = {
       processingResult: "Análise em andamento. Aguardando o resultado...",
       liveStreamError: "Não foi possível receber o resultado da análise.",
       analyzeButton: "Analisar e-mail",
+      openHistory: "Ver histórico",
       resultTitle: "Resultado da análise",
       resultDescription:
-        "Após o envio, a análise é iniciada e esta área é atualizada automaticamente até o resultado final ficar pronto.",
+        "A análise é atualizada automaticamente até a conclusão.",
       requestId: "Identificador",
       requestStatus: "Status da solicitação",
       requestSource: "Origem da solicitação",
@@ -236,12 +255,11 @@ export const translations: Record<Locale, Messages> = {
       previewDescription:
         "Primeiros caracteres analisados antes da classificação",
       openSavedRequest: "Abrir solicitação salva",
-      emptyTitle: "Nenhuma análise ainda",
-      emptyDescription: "Envie conteúdo para ver o resultado.",
     },
     history: {
       title: "Histórico de solicitações",
       description: "Solicitações de análise e respostas salvas.",
+      openAnalyzer: "Nova análise",
       errorTitle: "Erro no histórico",
       loadError: "Não foi possível carregar o histórico de solicitações.",
       loading: "Carregando histórico...",
@@ -299,7 +317,7 @@ export const translations: Record<Locale, Messages> = {
     sourceType: {
       pdf: "PDF",
       txt: "TXT",
-      raw: "Texto bruto",
+      raw: "Texto digitado",
     },
   },
 };

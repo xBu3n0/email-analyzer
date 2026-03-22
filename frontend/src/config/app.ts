@@ -36,7 +36,7 @@ export const THEME_SETTINGS: Record<
 export const LOCALES = ["en", "pt-BR"] as const;
 export type Locale = (typeof LOCALES)[number];
 
-export const DEFAULT_LOCALE: Locale = LOCALES[0];
+export const DEFAULT_LOCALE: Locale = "pt-BR";
 export const LOCALE_LABELS: Record<Locale, string> = {
   en: "EN",
   "pt-BR": "PT",
