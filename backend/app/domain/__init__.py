@@ -15,6 +15,7 @@ from app.domain.value_objects import (
     QueueStatus,
     ServiceStatus,
     TopicName,
+    normalize_email_text,
 )
 
 __all__ = [
@@ -32,4 +33,5 @@ __all__ = [
     "QueuedEmailRequest",
     "ServiceStatus",
     "TopicName",
+    "normalize_email_text",
 ]
