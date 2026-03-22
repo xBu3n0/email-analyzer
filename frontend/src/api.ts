@@ -22,6 +22,7 @@ export interface AnalysisResponse {
   filename: string | null;
   character_count: number;
   productive: boolean;
+  productive_category: string | null;
   score: number;
   internal_prediction: boolean | null;
   gpt_prediction: boolean | null;
@@ -42,6 +43,7 @@ export interface EmailRequestHistoryItem {
   internal_prediction: boolean | null;
   gpt_prediction: boolean | null;
   productive: boolean | null;
+  productive_category: string | null;
   provider: string | null;
   email_content: string;
   extracted_text_preview: string;
@@ -78,6 +80,7 @@ export interface AnalysisStreamResultEvent {
   filename: string | null;
   character_count: number;
   productive: boolean;
+  productive_category: string | null;
   score: number;
   internal_prediction: boolean | null;
   gpt_prediction: boolean | null;
@@ -179,6 +182,7 @@ function toAnalysisResponse(
       filename: readString(candidate, "filename"),
       character_count: readNumber(candidate, "character_count") ?? 0,
       productive,
+      productive_category: readString(candidate, "productive_category"),
       score,
       internal_prediction:
         candidate.internal_prediction === null ||

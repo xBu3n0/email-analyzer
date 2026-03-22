@@ -1,16 +1,31 @@
 import { useI18n } from "@/i18n/use-i18n";
+import { useProductiveCategoryPresentation } from "@/hooks/use-productive-category-presentation";
 
 export function useClassificationPresentation() {
   const { messages } = useI18n();
+  const { resolveProductiveCategoryLabel } =
+    useProductiveCategoryPresentation();
 
-  const resolveClassificationLabel = (value: boolean | null) => {
+  const resolveClassificationLabel = (
+    value: boolean | null,
+    productiveCategory: string | null = null,
+  ) => {
     if (value === null) {
       return messages.analyzer.unknown;
     }
 
-    return value
-      ? messages.analyzer.productive
-      : messages.analyzer.notProductive;
+    if (!value) {
+      return messages.analyzer.notProductive;
+    }
+
+    const productiveCategoryLabel =
+      resolveProductiveCategoryLabel(productiveCategory);
+
+    if (!productiveCategoryLabel) {
+      return messages.analyzer.productive;
+    }
+
+    return `${messages.analyzer.productive} · ${productiveCategoryLabel}`;
   };
 
   const resolveClassificationTone = (value: boolean | null) => {

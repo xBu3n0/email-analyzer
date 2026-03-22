@@ -107,12 +107,18 @@ export function HistoryRequestCard({
           {
             label: messages.history.gptClassification,
             toneClassName: resolveClassificationTone(item.gpt_prediction),
-            value: resolveClassificationLabel(item.gpt_prediction),
+            value: resolveClassificationLabel(
+              item.gpt_prediction,
+              item.productive_category,
+            ),
           },
           {
             label: messages.history.finalClassification,
             toneClassName: resolveClassificationTone(item.productive),
-            value: resolveClassificationLabel(item.productive),
+            value: resolveClassificationLabel(
+              item.productive,
+              item.productive_category,
+            ),
           },
         ]}
       />

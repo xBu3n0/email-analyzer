@@ -62,10 +62,6 @@ export function AnalysisResultPanel({
     messages.analyzer.notProductiveBadge,
     messages.analyzer.productiveBadge,
   ] as const;
-  const classificationLabels = [
-    messages.analyzer.notProductive,
-    messages.analyzer.productive,
-  ] as const;
   const phaseMessages: Record<
     Exclude<AnalysisStreamPhase, "completed">,
     string
@@ -155,7 +151,10 @@ export function AnalysisResultPanel({
               </p>
               <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
                 {messages.analyzer.classification}:{" "}
-                {classificationLabels[resultIndex]}
+                {resolveClassificationLabel(
+                  result.productive,
+                  result.productive_category,
+                )}
               </p>
             </div>
 
@@ -173,7 +172,10 @@ export function AnalysisResultPanel({
                   toneClassName: resolveClassificationTone(
                     result.gpt_prediction,
                   ),
-                  value: resolveClassificationLabel(result.gpt_prediction),
+                  value: resolveClassificationLabel(
+                    result.gpt_prediction,
+                    result.productive_category,
+                  ),
                 },
               ]}
             />
