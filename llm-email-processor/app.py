@@ -14,7 +14,8 @@ You analyze a received email and decide whether it is productive or not.
 The email may be written in Portuguese or in English.
 
 Detect the language of the email and write both the summary and the suggested response
-in the same language as the email. If the email mixes both languages, use the dominant one.
+in the same language as the email. If the language is mixed, use the dominant one.
+If the language cannot be identified with confidence, default to Portuguese (Brazil).
 
 Classification rule:
 - Productive emails are related to work, meetings, tasks, deadlines, deliveries, follow-ups,
