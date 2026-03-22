@@ -8,36 +8,52 @@ from openai import AsyncOpenAI
 
 logger = logging.getLogger(__name__)
 
+PRODUCTIVE_CATEGORIES = (
+    "meeting",
+    "task",
+    "follow_up",
+    "project",
+    "request",
+    "finance",
+    "hiring",
+    "support",
+    "administrative",
+)
 
 SYSTEM_PROMPT = """
-You analyze a received email and decide whether it is productive or not.
-The email may be written in Portuguese or in English.
+Voce analisa um e-mail recebido e decide se ele e produtivo ou nao.
+O e-mail pode estar escrito em portugues ou em ingles.
 
-Detect the language of the email and write both the summary and the suggested response
-in the same language as the email. If the language is mixed, use the dominant one.
-If the language cannot be identified with confidence, default to Portuguese (Brazil).
+Detecte o idioma do e-mail e escreva tanto o resumo quanto a resposta sugerida
+no mesmo idioma do e-mail. Se o idioma estiver misturado, use o idioma dominante.
+Se nao for possivel identificar o idioma com confianca, use portugues do Brasil.
 
-Classification rule:
-- Productive emails are related to work, meetings, tasks, deadlines, deliveries, follow-ups,
-  requests, decisions, projects, hiring, invoices, or any business activity that requires action
-  or supports professional execution.
-- Non-productive emails are purely social, celebratory, casual, or personal with no practical
-  work outcome, such as happy birthday messages, greetings only, or generic compliments.
+Regra de classificacao:
+- E-mails produtivos estao relacionados a trabalho, reunioes, tarefas, prazos, entregas,
+  acompanhamentos, solicitacoes, decisoes, projetos, contratacao, cobrancas ou qualquer
+  atividade de negocio que exija acao ou apoie a execucao profissional.
+- E-mails nao produtivos sao puramente sociais, comemorativos, casuais ou pessoais, sem
+  resultado pratico de trabalho, como mensagens de aniversario, cumprimentos isolados
+  ou elogios genericos.
 
-Return only valid JSON with this exact shape:
+Retorne apenas JSON valido com este formato exato:
 ```
 {
   "productive": boolean,
+  "productive_category": string | null,
   "summary": string,
   "suggested_response": string
 }
 ```
 
-Rules:
-- "productive" must be a boolean.
-- "summary" must be concise.
-- "suggested_response" must be a practical response to the email.
-- Do not include markdown fences or any extra text.
+Regras:
+- "productive" deve ser um boolean.
+- "productive_category" deve ser null para e-mails nao produtivos.
+- Se "productive" for true, "productive_category" deve ser exatamente um dos valores:
+  meeting, task, follow_up, project, request, finance, hiring, support, administrative.
+- "summary" deve ser conciso.
+- "suggested_response" deve ser uma resposta pratica para o e-mail.
+- Nao inclua markdown, cercas de codigo ou qualquer texto extra.
 """.strip()
 
 
@@ -85,7 +101,7 @@ async def analyze_content(
             },
             {
                 "role": "user",
-                "content": f"Email content:\n{content}",
+                "content": f"Conteudo do e-mail:\n{content}",
             },
         ],
         response_format={
@@ -98,10 +114,24 @@ async def analyze_content(
                     "additionalProperties": False,
                     "properties": {
                         "productive": {"type": "boolean"},
+                        "productive_category": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "enum": list(PRODUCTIVE_CATEGORIES),
+                                },
+                                {"type": "null"},
+                            ]
+                        },
                         "summary": {"type": "string"},
                         "suggested_response": {"type": "string"},
                     },
-                    "required": ["productive", "summary", "suggested_response"],
+                    "required": [
+                        "productive",
+                        "productive_category",
+                        "summary",
+                        "suggested_response",
+                    ],
                 },
             },
         },
@@ -115,11 +145,22 @@ async def analyze_content(
 
     parsed = json.loads(output_text)
     productive = parsed.get("productive")
+    productive_category = parsed.get("productive_category")
     summary = parsed.get("summary")
     suggested_response = parsed.get("suggested_response")
 
     if not isinstance(productive, bool):
         raise RuntimeError("The local model response did not include a boolean 'productive' field.")
+
+    if productive:
+        if productive_category not in PRODUCTIVE_CATEGORIES:
+            raise RuntimeError(
+                "The local model response did not include a valid 'productive_category' for a productive email."
+            )
+    elif productive_category is not None:
+        raise RuntimeError(
+            "The local model response must set 'productive_category' to null for non-productive emails."
+        )
 
     if not isinstance(summary, str) or not summary.strip():
         raise RuntimeError("The local model response did not include a valid 'summary'.")
@@ -129,6 +170,7 @@ async def analyze_content(
 
     return {
         "prediction": productive,
+        "productive_category": productive_category,
         "summary": summary.strip(),
         "suggested_response": suggested_response.strip(),
     }
@@ -185,6 +227,7 @@ async def main() -> None:
                     "processor": "gpt",
                     "content": content,
                     "prediction": result["prediction"],
+                    "productive_category": result["productive_category"],
                     "summary": result["summary"],
                     "suggested_response": result["suggested_response"],
                 },
