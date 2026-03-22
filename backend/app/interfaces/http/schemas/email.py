@@ -1,7 +1,12 @@
 from pydantic import BaseModel, Field
 
 from app.application.use_cases.email import EmailRequestHistoryPage
-from app.domain import QueuedEmailRequest
+from app.domain import (
+    AnalysisProvider,
+    ProductiveCategory,
+    QueueStatus,
+    QueuedEmailRequest,
+)
 from app.domain.entities import EmailSourceType
 from app.infrastructure.persistence.models import EmailRequestRecordModel
 
@@ -19,7 +24,7 @@ class QueueEmailRequestResponse(BaseModel):
     topic: str
     source_type: EmailSourceType
     character_count: int
-    status: str
+    status: QueueStatus
     filename: str | None = None
 
     @classmethod
@@ -29,7 +34,7 @@ class QueueEmailRequestResponse(BaseModel):
             topic=queued_email_request.topic.value,
             source_type=queued_email_request.source_type,
             character_count=queued_email_request.character_count.value,
-            status=queued_email_request.status.value,
+            status=queued_email_request.status,
             filename=queued_email_request.filename.value if queued_email_request.filename else None,
         )
 
@@ -38,15 +43,15 @@ class EmailRequestHistoryItemResponse(BaseModel):
     request_id: str
     created_at: str
     topic: str
-    status: str
+    status: QueueStatus
     source_type: EmailSourceType
     filename: str | None = None
     character_count: int
     internal_prediction: bool | None = None
     gpt_prediction: bool | None = None
     productive: bool | None = None
-    productive_category: str | None = None
-    provider: str | None = None
+    productive_category: ProductiveCategory | None = None
+    provider: AnalysisProvider | None = None
     email_content: str
     extracted_text_preview: str
     summary: str | None = None
@@ -59,7 +64,7 @@ class EmailRequestHistoryItemResponse(BaseModel):
             created_at=record.created_at.isoformat(),
             topic=record.topic,
             status=record.status,
-            source_type=EmailSourceType(record.source_type),
+            source_type=record.source_type,
             filename=record.filename,
             character_count=record.character_count,
             internal_prediction=record.internal_prediction,
@@ -102,13 +107,17 @@ def _resolve_productive(record: EmailRequestRecordModel) -> bool | None:
     return None
 
 
-def _resolve_provider(record: EmailRequestRecordModel) -> str | None:
-    providers: list[str] = []
+def _resolve_provider(record: EmailRequestRecordModel) -> AnalysisProvider | None:
+    has_internal = record.internal_prediction is not None
+    has_gpt = record.gpt_prediction is not None
 
-    if record.internal_prediction is not None:
-        providers.append("internal")
+    if has_internal and has_gpt:
+        return AnalysisProvider.INTERNAL_GPT
 
-    if record.gpt_prediction is not None:
-        providers.append("gpt")
+    if has_gpt:
+        return AnalysisProvider.GPT
 
-    return "+".join(providers) if providers else None
+    if has_internal:
+        return AnalysisProvider.INTERNAL
+
+    return None

@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from app.domain import EmailQueueMessage, QueuedEmailRequest
+from app.domain import EmailProcessor, EmailQueueMessage, ProductiveCategory, QueuedEmailRequest
 from app.infrastructure.persistence.models import EmailRequestRecordModel
 
 
@@ -27,10 +27,10 @@ class EmailRequestRepository(Protocol):
         self,
         *,
         request_id: str,
-        processor: str,
+        processor: EmailProcessor,
         prediction: bool,
         content: str | None = None,
-        productive_category: str | None = None,
+        productive_category: ProductiveCategory | None = None,
         summary: str | None = None,
         suggested_response: str | None = None,
     ) -> EmailRequestRecordModel | None: ...

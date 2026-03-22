@@ -2,7 +2,13 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.application.errors import EmailRequestPersistenceError
-from app.domain import EmailQueueMessage, QueuedEmailRequest
+from app.domain import (
+    EmailProcessor,
+    EmailQueueMessage,
+    ProductiveCategory,
+    QueueStatus,
+    QueuedEmailRequest,
+)
 from app.infrastructure.persistence.models import EmailRequestRecordModel
 from app.infrastructure.persistence.session import SqlAlchemySessionManager
 
@@ -20,11 +26,11 @@ class SqlAlchemyEmailRequestRepository:
         record = EmailRequestRecordModel(
             request_id=message.request_id.value,
             email_content=message.email.value,
-            source_type=message.source_type.value,
+            source_type=message.source_type,
             filename=message.filename.value if message.filename else None,
             character_count=message.character_count.value,
             topic=queued_request.topic.value,
-            status=queued_request.status.value,
+            status=queued_request.status,
             received_at=message.received_at,
         )
 
@@ -99,10 +105,10 @@ class SqlAlchemyEmailRequestRepository:
         self,
         *,
         request_id: str,
-        processor: str,
+        processor: EmailProcessor,
         prediction: bool,
         content: str | None = None,
-        productive_category: str | None = None,
+        productive_category: ProductiveCategory | None = None,
         summary: str | None = None,
         suggested_response: str | None = None,
     ) -> EmailRequestRecordModel | None:
@@ -119,9 +125,9 @@ class SqlAlchemyEmailRequestRepository:
                 if content is not None:
                     record.email_content = content
 
-                if processor == "internal":
+                if processor is EmailProcessor.INTERNAL:
                     record.internal_prediction = prediction
-                elif processor == "gpt":
+                elif processor is EmailProcessor.GPT:
                     record.gpt_prediction = prediction
                     record.productive_category = productive_category if prediction else None
                     record.summary = summary
@@ -139,7 +145,7 @@ class SqlAlchemyEmailRequestRepository:
             ) from exc
 
     @staticmethod
-    def _resolve_status(record: EmailRequestRecordModel) -> str:
+    def _resolve_status(record: EmailRequestRecordModel) -> QueueStatus:
         has_internal_result = record.internal_prediction is not None
         has_gpt_result = (
             record.gpt_prediction is not None
@@ -148,9 +154,9 @@ class SqlAlchemyEmailRequestRepository:
         )
 
         if has_internal_result and has_gpt_result:
-            return "completed"
+            return QueueStatus.COMPLETED
 
         if has_internal_result or has_gpt_result:
-            return "processing"
+            return QueueStatus.PROCESSING
 
-        return "pending"
+        return QueueStatus.PENDING

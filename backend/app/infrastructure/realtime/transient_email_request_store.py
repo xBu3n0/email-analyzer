@@ -1,21 +1,28 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from app.domain import EmailQueueMessage, QueuedEmailRequest
+from app.domain import (
+    EmailProcessor,
+    EmailQueueMessage,
+    EmailSourceType,
+    ProductiveCategory,
+    QueueStatus,
+    QueuedEmailRequest,
+)
 
 
 @dataclass(slots=True)
 class TransientEmailRequestState:
     request_id: str
     email_content: str
-    source_type: str
+    source_type: EmailSourceType
     filename: str | None
     character_count: int
     topic: str
-    status: str
+    status: QueueStatus
     internal_prediction: bool | None
     gpt_prediction: bool | None
-    productive_category: str | None
+    productive_category: ProductiveCategory | None
     summary: str | None
     suggested_response: str | None
     received_at: datetime
@@ -35,11 +42,11 @@ class TransientEmailRequestStore:
         self._items[message.request_id.value] = TransientEmailRequestState(
             request_id=message.request_id.value,
             email_content=message.email.value,
-            source_type=message.source_type.value,
+            source_type=message.source_type,
             filename=message.filename.value if message.filename else None,
             character_count=message.character_count.value,
             topic=queued_request.topic.value,
-            status=queued_request.status.value,
+            status=queued_request.status,
             internal_prediction=None,
             gpt_prediction=None,
             productive_category=None,
@@ -56,10 +63,10 @@ class TransientEmailRequestStore:
         self,
         *,
         request_id: str,
-        processor: str,
+        processor: EmailProcessor,
         prediction: bool,
         content: str | None = None,
-        productive_category: str | None = None,
+        productive_category: ProductiveCategory | None = None,
         summary: str | None = None,
         suggested_response: str | None = None,
     ) -> TransientEmailRequestState | None:
@@ -71,9 +78,9 @@ class TransientEmailRequestStore:
         if content is not None:
             state.email_content = content
 
-        if processor == "internal":
+        if processor is EmailProcessor.INTERNAL:
             state.internal_prediction = prediction
-        elif processor == "gpt":
+        elif processor is EmailProcessor.GPT:
             state.gpt_prediction = prediction
             state.productive_category = productive_category if prediction else None
             state.summary = summary
@@ -85,7 +92,7 @@ class TransientEmailRequestStore:
         return state
 
     @staticmethod
-    def _resolve_status(state: TransientEmailRequestState) -> str:
+    def _resolve_status(state: TransientEmailRequestState) -> QueueStatus:
         has_internal_result = state.internal_prediction is not None
         has_gpt_result = (
             state.gpt_prediction is not None
@@ -94,9 +101,9 @@ class TransientEmailRequestStore:
         )
 
         if has_internal_result and has_gpt_result:
-            return "completed"
+            return QueueStatus.COMPLETED
 
         if has_internal_result or has_gpt_result:
-            return "processing"
+            return QueueStatus.PROCESSING
 
-        return "pending"
+        return QueueStatus.PENDING

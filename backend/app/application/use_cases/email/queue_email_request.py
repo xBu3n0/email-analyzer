@@ -93,7 +93,7 @@ class QueueEmailRequestUseCase:
             source_type=message.source_type,
             filename=message.filename,
             character_count=message.character_count,
-            status=QueueStatus("pending"),
+            status=QueueStatus.PENDING,
         )
         if command.persist_result:
             await self._email_request_repository.save(

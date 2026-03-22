@@ -1,23 +1,7 @@
-from dataclasses import dataclass
-
-from app.domain.exceptions import InvalidDomainException
+from enum import StrEnum
 
 
-@dataclass(frozen=True, slots=True, init=False)
-class QueueStatus:
-    value: str
-
-    def __init__(self, value: str) -> None:
-        if not isinstance(value, str):
-            raise TypeError("Queue status must be a string.")
-
-        if value != value.strip():
-            raise InvalidDomainException("Queue status must be trimmed.")
-
-        if value == "":
-            raise InvalidDomainException("Queue status cannot be empty.")
-
-        object.__setattr__(self, "value", value)
-
-    def __str__(self) -> str:
-        return self.value
+class QueueStatus(StrEnum):
+    PENDING = "pending"
+    PROCESSING = "processing"
+    COMPLETED = "completed"

@@ -4,6 +4,7 @@ import logging
 
 from aiokafka import AIOKafkaConsumer
 
+from app.domain import EmailProcessor, ProductiveCategory, QueueStatus
 from app.infrastructure.persistence.email_request_repository import SqlAlchemyEmailRequestRepository
 from app.infrastructure.realtime import (
     RequestStreamHub,
@@ -76,14 +77,17 @@ class KafkaProcessedEventConsumer:
         if not isinstance(request_id, str) or not isinstance(processor, str) or not isinstance(prediction, bool):
             return
 
+        try:
+            processor_kind = EmailProcessor(processor)
+        except ValueError:
+            return
+
         record = await self._apply_processing_result_with_retry(
             request_id=request_id,
-            processor=processor,
+            processor=processor_kind,
             prediction=prediction,
             content=payload.get("content") if isinstance(payload.get("content"), str) else None,
-            productive_category=payload.get("productive_category")
-            if isinstance(payload.get("productive_category"), str)
-            else None,
+            productive_category=_resolve_productive_category(payload.get("productive_category")),
             summary=payload.get("summary") if isinstance(payload.get("summary"), str) else None,
             suggested_response=payload.get("suggested_response")
             if isinstance(payload.get("suggested_response"), str)
@@ -95,10 +99,10 @@ class KafkaProcessedEventConsumer:
 
         await self._stream_hub.broadcast(
             request_id,
-            build_processor_status_event(record=record, processor=processor),
+            build_processor_status_event(record=record, processor=processor_kind),
         )
 
-        if record.status == "completed":
+        if record.status is QueueStatus.COMPLETED:
             await self._stream_hub.broadcast(
                 request_id,
                 build_result_event(record),
@@ -108,10 +112,10 @@ class KafkaProcessedEventConsumer:
         self,
         *,
         request_id: str,
-        processor: str,
+        processor: EmailProcessor,
         prediction: bool,
         content: str | None = None,
-        productive_category: str | None = None,
+        productive_category: ProductiveCategory | None = None,
         summary: str | None = None,
         suggested_response: str | None = None,
     ):
@@ -149,4 +153,14 @@ class KafkaProcessedEventConsumer:
             "Dropping Kafka result event because request state was not found after retries.",
             extra={"request_id": request_id, "processor": processor},
         )
+        return None
+
+
+def _resolve_productive_category(value: object) -> ProductiveCategory | None:
+    if not isinstance(value, str):
+        return None
+
+    try:
+        return ProductiveCategory(value)
+    except ValueError:
         return None

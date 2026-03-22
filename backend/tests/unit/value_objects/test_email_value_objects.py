@@ -18,7 +18,6 @@ from app.domain import (
         (EmailRequestId, "req-123", "req-123"),
         (EmailFilename, "email.txt", "email.txt"),
         (TopicName, "email-productivity.requests", "email-productivity.requests"),
-        (QueueStatus, "queued", "queued"),
         (EmailText, "From: user@example.com\nSubject: Hello", "From: user@example.com\nSubject: Hello"),
     ],
 )
@@ -38,12 +37,31 @@ def test_string_email_value_objects_accept_valid_values(
 
 
 @pytest.mark.parametrize(
+    ("status", "expected_value"),
+    [
+        (QueueStatus.PENDING, "pending"),
+        (QueueStatus.PROCESSING, "processing"),
+        (QueueStatus.COMPLETED, "completed"),
+    ],
+)
+def test_queue_status_accepts_supported_values(
+    status: QueueStatus,
+    expected_value: str,
+) -> None:
+    # Act
+    value_object = QueueStatus(expected_value)
+
+    # Assert
+    assert value_object is status
+    assert value_object.value == expected_value
+
+
+@pytest.mark.parametrize(
     ("factory", "invalid_value", "expected_message"),
     [
         (EmailRequestId, "", "Email request id cannot be empty."),
         (EmailFilename, "", "Email filename cannot be empty."),
         (TopicName, "", "Topic name cannot be empty."),
-        (QueueStatus, "", "Queue status cannot be empty."),
     ],
 )
 def test_string_email_value_objects_reject_empty_values(
@@ -65,7 +83,6 @@ def test_string_email_value_objects_reject_empty_values(
         (EmailRequestId, " req-123", "Email request id must be trimmed."),
         (EmailFilename, " email.txt", "Email filename must be trimmed."),
         (TopicName, " email-productivity.requests", "Topic name must be trimmed."),
-        (QueueStatus, " queued", "Queue status must be trimmed."),
         (EmailText, " hello", "Email text must be normalized."),
     ],
 )
@@ -80,6 +97,11 @@ def test_string_email_value_objects_reject_untrimmed_values(
     # Act / Assert
     with pytest.raises(InvalidDomainException, match=expected_message):
         factory(value)
+
+
+def test_queue_status_rejects_unknown_values() -> None:
+    with pytest.raises(ValueError):
+        QueueStatus("queued")
 
 
 def test_normalize_email_text_normalizes_whitespace_and_linebreaks() -> None:

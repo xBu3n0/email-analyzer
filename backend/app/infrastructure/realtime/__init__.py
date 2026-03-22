@@ -1,4 +1,5 @@
 from app.infrastructure.realtime.email_request_stream_payloads import (
+    build_error_event,
     build_processor_status_event,
     build_result_event,
     build_status_event,
@@ -13,6 +14,7 @@ __all__ = [
     "RequestStreamHub",
     "TransientEmailRequestState",
     "TransientEmailRequestStore",
+    "build_error_event",
     "build_processor_status_event",
     "build_result_event",
     "build_status_event",
