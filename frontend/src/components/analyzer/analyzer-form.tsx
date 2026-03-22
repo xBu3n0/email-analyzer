@@ -14,6 +14,7 @@ interface AnalyzerFormProps {
   mode: InputMode;
   rawText: string;
   selectedFile: File | null;
+  persistResult: boolean;
   error: string | null;
   isSubmitting: boolean;
   normalizedCharacterCount: number;
@@ -21,12 +22,14 @@ interface AnalyzerFormProps {
   onModeChange: (mode: InputMode) => void;
   onRawTextChange: (value: string) => void;
   onFileChange: (file: File | null) => void;
+  onPersistResultChange: (value: boolean) => void;
 }
 
 export function AnalyzerForm({
   mode,
   rawText,
   selectedFile,
+  persistResult,
   error,
   isSubmitting,
   normalizedCharacterCount,
@@ -34,6 +37,7 @@ export function AnalyzerForm({
   onModeChange,
   onRawTextChange,
   onFileChange,
+  onPersistResultChange,
 }: AnalyzerFormProps) {
   const { messages } = useI18n();
 
@@ -107,6 +111,23 @@ export function AnalyzerForm({
           />
         </TabsContent>
       </Tabs>
+
+      <label className="flex items-start gap-3 rounded-2xl border border-border/50 bg-background/35 px-4 py-3">
+        <input
+          checked={persistResult}
+          className="mt-1 h-4 w-4 rounded border-border text-primary"
+          onChange={(event) => onPersistResultChange(event.target.checked)}
+          type="checkbox"
+        />
+        <span className="space-y-1">
+          <span className="block text-sm font-medium text-foreground">
+            {messages.analyzer.persistResultLabel}
+          </span>
+          <span className="block text-sm leading-6 text-muted-foreground">
+            {messages.analyzer.persistResultDescription}
+          </span>
+        </span>
+      </label>
 
       <AnimatedAlert
         description={error}

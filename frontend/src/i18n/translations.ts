@@ -51,6 +51,9 @@ const enMessages = {
     fileLabel: "Upload a PDF or TXT file",
     chooseDocument: "Choose a document",
     noFileSelected: "No file selected",
+    persistResultLabel: "Save this analysis in history",
+    persistResultDescription:
+      "Store this request in the database so it can appear in the history page later.",
     submissionError: "Submission error",
     missingFileError: "Select a PDF or TXT file before submitting.",
     missingTextError: "Paste the email content before submitting.",
@@ -102,6 +105,8 @@ const enMessages = {
   history: {
     title: "Request history",
     description: "Saved analysis requests and responses.",
+    persistenceNotice:
+      "Only requests persisted to the database are shown in this history.",
     openAnalyzer: "New analysis",
     errorTitle: "History error",
     loadError: "Unable to load request history.",
@@ -233,6 +238,9 @@ export const translations: Record<Locale, Messages> = {
       fileLabel: "Envie um arquivo PDF ou TXT",
       chooseDocument: "Escolher documento",
       noFileSelected: "Nenhum arquivo selecionado",
+      persistResultLabel: "Salvar esta análise no histórico",
+      persistResultDescription:
+        "Grava esta solicitação no banco de dados para que ela apareça depois no histórico.",
       submissionError: "Erro no envio",
       missingFileError: "Selecione um arquivo PDF ou TXT antes de enviar.",
       missingTextError: "Cole o conteúdo do e-mail antes de enviar.",
@@ -287,6 +295,8 @@ export const translations: Record<Locale, Messages> = {
     history: {
       title: "Histórico de solicitações",
       description: "Solicitações de análise e respostas salvas.",
+      persistenceNotice:
+        "Apenas as solicitações persistidas no banco de dados aparecem neste histórico.",
       openAnalyzer: "Nova análise",
       errorTitle: "Erro no histórico",
       loadError: "Não foi possível carregar o histórico de solicitações.",

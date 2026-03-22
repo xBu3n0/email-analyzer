@@ -148,6 +148,10 @@ export default function HistoryPage() {
         title={messages.history.errorTitle}
       />
 
+      <div className="rounded-2xl border border-border/50 bg-background/35 px-4 py-3 text-sm text-muted-foreground">
+        {messages.history.persistenceNotice}
+      </div>
+
       {isLoading ? (
         <div className="app-panel p-6 text-center text-sm text-muted-foreground">
           {messages.history.loading}

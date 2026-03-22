@@ -251,11 +251,12 @@ function parseAnalysisStreamEvent(
 
 export async function queueRawEmail(
   email: string,
+  persistResult: boolean,
   options?: RequestOptions,
 ): Promise<EmailRequestAccepted> {
   return requestJson<EmailRequestAccepted>(API_PATHS.emailRequests, {
     method: "POST",
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, persist_result: persistResult }),
     headers: {
       "Content-Type": "application/json",
     },
@@ -265,10 +266,12 @@ export async function queueRawEmail(
 
 export async function queueEmailDocument(
   file: File,
+  persistResult: boolean,
   options?: RequestOptions,
 ): Promise<EmailRequestAccepted> {
   const formData = new FormData();
   formData.append("file", file);
+  formData.append("persist_result", String(persistResult));
 
   return requestJson<EmailRequestAccepted>(API_PATHS.emailRequestUploads, {
     method: "POST",

@@ -40,6 +40,7 @@ export default function IndexPage() {
   const [mode, setMode] = useState<InputMode>(INPUT_MODES[0]);
   const [rawText, setRawText] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [persistResult, setPersistResult] = useState(true);
   const [acceptedRequest, setAcceptedRequest] =
     useState<EmailRequestAccepted | null>(null);
   const [streamEvent, setStreamEvent] = useState<AnalysisStreamEvent | null>(
@@ -100,11 +101,11 @@ export default function IndexPage() {
 
       const queuedRequest =
         mode === "text"
-          ? await queueRawEmail(rawText, {
+          ? await queueRawEmail(rawText, persistResult, {
               fallbackMessage: messages.analyzer.unexpectedError,
               signal: abortController.signal,
             })
-          : await queueEmailDocument(selectedFile!, {
+          : await queueEmailDocument(selectedFile!, persistResult, {
               fallbackMessage: messages.analyzer.unexpectedError,
               signal: abortController.signal,
             });
@@ -179,8 +180,10 @@ export default function IndexPage() {
           setAnalysisPhase(null);
           setIsSubmitting(false);
         }}
+        onPersistResultChange={setPersistResult}
         onRawTextChange={setRawText}
         onSubmit={handleSubmit}
+        persistResult={persistResult}
         rawText={rawText}
         selectedFile={selectedFile}
       />
