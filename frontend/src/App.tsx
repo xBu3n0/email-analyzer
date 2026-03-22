@@ -1,8 +1,8 @@
 import { AnimatePresence } from "framer-motion";
 import { useLocation, useRoutes } from "react-router-dom";
 
-import { AppShell } from "@/components/app-shell";
-import { PageTransition } from "@/components/page-transition";
+import { AppShell } from "@/components/app/app-shell";
+import { PageTransition } from "@/components/navigation/page-transition";
 import NotFoundPage from "@/pages/not-found";
 import { buildFileRoutes } from "@/routing/file-routes";
 

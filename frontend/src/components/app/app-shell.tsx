@@ -2,9 +2,9 @@ import { ReactNode } from "react";
 import { Layers3 } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { LanguageToggle } from "@/components/language-toggle";
-import { SiteFooter } from "@/components/site-footer";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { LanguageToggle } from "@/components/app/language-toggle";
+import { SiteFooter } from "@/components/app/site-footer";
+import { ThemeToggle } from "@/components/app/theme-toggle";
 import { useI18n } from "@/i18n/use-i18n";
 
 interface AppShellProps {
