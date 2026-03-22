@@ -4,6 +4,7 @@ services:
   postgres:
     image: postgres:17-alpine
     restart: on-failure
+    mem_limit: ${POSTGRES_MEMORY_LIMIT:-192m}
     env_file:
       - ./.env.docker
     environment:
@@ -24,9 +25,11 @@ services:
   kafka:
     image: apache/kafka:4.2.0
     restart: on-failure
+    mem_limit: ${KAFKA_MEMORY_LIMIT:-384m}
     env_file:
       - ./.env.docker
     environment:
+      KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS:-"-Xms192m -Xmx256m"}
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_LISTENERS: PLAINTEXT://:${KAFKA_INTERNAL_PORT},PLAINTEXT_HOST://:${KAFKA_PORT},CONTROLLER://:${KAFKA_CONTROLLER_PORT}
@@ -57,9 +60,11 @@ services:
   akhq:
     image: tchiotludo/akhq
     restart: on-failure
+    mem_limit: ${AKHQ_MEMORY_LIMIT:-160m}
     env_file:
       - ./.env.docker
     environment:
+      JAVA_TOOL_OPTIONS: ${AKHQ_JAVA_TOOL_OPTIONS:-"-Xms64m -Xmx96m"}
       AKHQ_CONFIGURATION: |
         akhq:
           connections:
@@ -76,6 +81,7 @@ services:
     build:
       context: ./internal-email-processor
     restart: on-failure
+    mem_limit: ${INTERNAL_EMAIL_PROCESSOR_MEMORY_LIMIT:-128m}
     env_file:
       - ./.env.docker
     depends_on:
@@ -86,6 +92,7 @@ services:
     build:
       context: ./llm-email-processor
     restart: on-failure
+    mem_limit: ${LLM_EMAIL_PROCESSOR_MEMORY_LIMIT:-128m}
     env_file:
       - ./.env.docker
     depends_on:
@@ -96,6 +103,7 @@ services:
     build:
       context: ./backend
     restart: on-failure
+    mem_limit: ${BACKEND_MEMORY_LIMIT:-192m}
     env_file:
       - ./.env.docker
     environment:
@@ -145,6 +153,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile.dev
     restart: on-failure
+    mem_limit: ${FRONTEND_MEMORY_LIMIT:-192m}
     env_file:
       - ./.env.docker
     environment:
@@ -177,6 +186,7 @@ services:
   nginx:
     image: nginx:1.29-alpine
     restart: on-failure
+    mem_limit: ${NGINX_MEMORY_LIMIT:-64m}
     env_file:
       - ./.env.docker
     depends_on:
@@ -184,6 +194,8 @@ services:
         condition: service_healthy
       frontend:
         condition: service_healthy
+      akhq:
+        condition: service_started
     volumes:
       - ./nginx/conf.d/dev.conf:/etc/nginx/conf.d/default.conf:ro
       - ${TLS_CERT_PATH}:/etc/nginx/certs/tls.crt:ro
