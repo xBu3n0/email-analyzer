@@ -80,6 +80,8 @@ const enMessages = {
     summary: "Summary",
     suggestedResponse: "Suggested response",
     suggestedResponseDescription: "Draft returned by the analyzer",
+    copySuggestedResponse: "Copy email",
+    copiedSuggestedResponse: "Copied",
     receivedContent: "Received content",
     receivedContentDescription: "Complete content available for this result.",
     noInlineContentDescription:
@@ -228,7 +230,7 @@ export const translations: Record<Locale, Messages> = {
       analyzing: "Analisando...",
       connectingToResult: "Conectando às atualizações da análise...",
       waitingForResult: "Solicitação aceita. Aguardando na fila de análise...",
-      processingResult: "Análise em andamento. Aguardando o resultado...",
+      processingResult: "Análise em andamento. Aguarde o resultado...",
       liveStreamError: "Não foi possível receber o resultado da análise.",
       analyzeButton: "Analisar e-mail",
       openHistory: "Ver histórico",
@@ -256,6 +258,8 @@ export const translations: Record<Locale, Messages> = {
       summary: "Resumo",
       suggestedResponse: "Resposta sugerida",
       suggestedResponseDescription: "Rascunho retornado pelo analisador",
+      copySuggestedResponse: "Copiar e-mail",
+      copiedSuggestedResponse: "Copiado",
       receivedContent: "Conteúdo recebido",
       receivedContentDescription:
         "Conteúdo completo disponível para este resultado.",

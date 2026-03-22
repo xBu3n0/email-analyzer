@@ -1,10 +1,9 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { Check, ChevronDown, Copy } from "lucide-react";
 
 import { EmailRequestHistoryItem } from "@/api";
-import { LabeledContentCard } from "@/components/page/labeled-content-card";
 import { MonospaceContent } from "@/components/page/monospace-content";
-import { PanelSurface } from "@/components/page/panel-surface";
-import { StatusChipGrid } from "@/components/page/status-chip-grid";
 import { Button } from "@/components/ui/button";
 import { useClassificationPresentation } from "@/hooks/use-classification-presentation";
 import { useI18n } from "@/i18n/use-i18n";
@@ -29,8 +28,9 @@ export function HistoryRequestCard({
   onDelete,
 }: HistoryRequestCardProps) {
   const { formatDate, messages } = useI18n();
-  const { resolveClassificationLabel, resolveClassificationTone } =
-    useClassificationPresentation();
+  const { resolveClassificationLabel } = useClassificationPresentation();
+  const [hasCopiedSuggestedResponse, setHasCopiedSuggestedResponse] =
+    useState(false);
   const headlineCandidates = [
     item.filename,
     item.summary,
@@ -47,6 +47,27 @@ export function HistoryRequestCard({
         completed: messages.history.completedStatus,
       } as const
     )[item.status as "pending" | "processing" | "completed"] ?? item.status;
+
+  useEffect(() => {
+    if (!hasCopiedSuggestedResponse) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setHasCopiedSuggestedResponse(false);
+    }, 1800);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [hasCopiedSuggestedResponse]);
+
+  async function handleCopySuggestedResponse() {
+    if (!item.suggested_response) {
+      return;
+    }
+
+    await navigator.clipboard.writeText(item.suggested_response);
+    setHasCopiedSuggestedResponse(true);
+  }
 
   return (
     <motion.article
@@ -96,67 +117,92 @@ export function HistoryRequestCard({
         </div>
       </div>
 
-      <StatusChipGrid
-        className="grid gap-3 lg:grid-cols-3"
-        items={[
-          {
-            label: messages.history.internalClassification,
-            toneClassName: resolveClassificationTone(item.internal_prediction),
-            value: resolveClassificationLabel(item.internal_prediction),
-          },
-          {
-            label: messages.history.gptClassification,
-            toneClassName: resolveClassificationTone(item.gpt_prediction),
-            value: resolveClassificationLabel(
+      <dl className="grid gap-x-6 gap-y-3 border-y border-border/50 py-4 text-sm lg:grid-cols-3">
+        <div className="space-y-1">
+          <dt className="app-label text-left text-xs">
+            {messages.history.internalClassification}
+          </dt>
+          <dd className="text-foreground">
+            {resolveClassificationLabel(item.internal_prediction)}
+          </dd>
+        </div>
+        <div className="space-y-1">
+          <dt className="app-label text-left text-xs">
+            {messages.history.gptClassification}
+          </dt>
+          <dd className="text-foreground">
+            {resolveClassificationLabel(
               item.gpt_prediction,
               item.productive_category,
-            ),
-          },
-          {
-            label: messages.history.finalClassification,
-            toneClassName: resolveClassificationTone(item.productive),
-            value: resolveClassificationLabel(
-              item.productive,
-              item.productive_category,
-            ),
-          },
-        ]}
-      />
+            )}
+          </dd>
+        </div>
+        <div className="space-y-1">
+          <dt className="app-label text-left text-xs">
+            {messages.history.finalClassification}
+          </dt>
+          <dd className="text-foreground">
+            {resolveClassificationLabel(item.productive, item.productive_category)}
+          </dd>
+        </div>
+      </dl>
 
       {item.summary || item.suggested_response ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <LabeledContentCard
-            className="app-panel-card text-left"
-            label={messages.analyzer.summary}
-            labelClassName="text-sm"
-            value={item.summary ?? messages.history.noResponse}
-            valueClassName="text-sm leading-7"
-          />
+          <section className="space-y-2 rounded-2xl border border-border/50 bg-background/35 px-4 py-3">
+            <p className="app-label text-left text-sm">
+              {messages.analyzer.summary}
+            </p>
+            <div className="text-sm leading-7 text-foreground">
+              {item.summary ?? messages.history.noResponse}
+            </div>
+          </section>
 
-          <LabeledContentCard
-            className="app-panel-card text-left"
-            label={messages.analyzer.suggestedResponse}
-            labelClassName="text-sm"
-            value={
-              <MonospaceContent className="text-sm leading-7">
-                {item.suggested_response ?? messages.history.noResponse}
-              </MonospaceContent>
-            }
-            valueClassName="leading-normal"
-          />
+          <section className="space-y-3 rounded-2xl border border-border/50 bg-background/35 px-4 py-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="app-label text-left text-sm">
+                {messages.analyzer.suggestedResponse}
+              </p>
+              <Button
+                className="rounded-full px-4"
+                disabled={!item.suggested_response}
+                onClick={() => void handleCopySuggestedResponse()}
+                size="sm"
+                type="button"
+                variant={hasCopiedSuggestedResponse ? "default" : "outline"}
+              >
+                {hasCopiedSuggestedResponse ? (
+                  <Check className="mr-2 h-4 w-4" />
+                ) : (
+                  <Copy className="mr-2 h-4 w-4" />
+                )}
+                {hasCopiedSuggestedResponse
+                  ? messages.analyzer.copiedSuggestedResponse
+                  : messages.analyzer.copySuggestedResponse}
+              </Button>
+            </div>
+            <MonospaceContent className="text-sm leading-7 text-foreground">
+              {item.suggested_response ?? messages.history.noResponse}
+            </MonospaceContent>
+          </section>
         </div>
       ) : (
-        <div className="app-panel-dashed">{messages.history.noResponse}</div>
+        <div className="rounded-2xl border border-dashed border-border/70 bg-background/25 px-4 py-3 text-sm text-muted-foreground">
+          {messages.history.noResponse}
+        </div>
       )}
 
-      <PanelSurface as="details" className="group app-panel-card bg-card/50">
-        <summary className="cursor-pointer list-none text-sm font-semibold text-foreground">
-          {messages.history.originalContent}
+      <details className="group rounded-2xl border border-border/50 bg-background/35 px-4 py-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-foreground">
+          <span>{messages.history.originalContent}</span>
+          <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground transition group-open:text-foreground">
+            <ChevronDown className="h-4 w-4 transition group-open:rotate-180" />
+          </span>
         </summary>
         <MonospaceContent className="mt-4 max-h-80 overflow-auto text-muted-foreground">
           {item.email_content}
         </MonospaceContent>
-      </PanelSurface>
+      </details>
     </motion.article>
   );
 }

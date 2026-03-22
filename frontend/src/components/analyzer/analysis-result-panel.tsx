@@ -1,5 +1,13 @@
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Mail, Waypoints } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  LoaderCircle,
+  Mail,
+  Waypoints,
+} from "lucide-react";
 
 import {
   AnalysisResponse,
@@ -7,11 +15,9 @@ import {
   AnalysisStreamPhase,
   EmailRequestAccepted,
 } from "@/api";
-import { LabeledContentCard } from "@/components/page/labeled-content-card";
 import { MonospaceContent } from "@/components/page/monospace-content";
 import { PanelSurface } from "@/components/page/panel-surface";
 import { SectionHeading } from "@/components/page/section-heading";
-import { StatusChipGrid } from "@/components/page/status-chip-grid";
 import { Button } from "@/components/ui/button";
 import { useClassificationPresentation } from "@/hooks/use-classification-presentation";
 import { useI18n } from "@/i18n/use-i18n";
@@ -46,11 +52,33 @@ export function AnalysisResultPanel({
   onToggleContent,
 }: AnalysisResultPanelProps) {
   const { messages } = useI18n();
-  const { resolveClassificationLabel, resolveClassificationTone } =
-    useClassificationPresentation();
+  const { resolveClassificationLabel } = useClassificationPresentation();
+  const [hasCopiedSuggestedResponse, setHasCopiedSuggestedResponse] =
+    useState(false);
+
+  useEffect(() => {
+    if (!hasCopiedSuggestedResponse) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setHasCopiedSuggestedResponse(false);
+    }, 1800);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [hasCopiedSuggestedResponse]);
 
   if (!acceptedRequest && !result) {
     return null;
+  }
+
+  async function handleCopySuggestedResponse() {
+    if (!result?.suggested_response) {
+      return;
+    }
+
+    await navigator.clipboard.writeText(result.suggested_response);
+    setHasCopiedSuggestedResponse(true);
   }
 
   const resultIndex = Number(result?.productive ?? false);
@@ -128,6 +156,10 @@ export function AnalysisResultPanel({
               icon={Waypoints}
               title={messages.analyzer.websocketTitle}
             />
+            <div className="flex items-center justify-center gap-3 rounded-2xl border border-border/50 bg-background/35 px-4 py-3 text-sm text-foreground">
+              <LoaderCircle className="h-5 w-5 animate-spin text-primary" />
+              <span className="font-medium">{activePhaseMessage}</span>
+            </div>
             <p className="text-sm leading-7 text-foreground">
               {latestStreamMessage}
             </p>
@@ -158,48 +190,69 @@ export function AnalysisResultPanel({
               </p>
             </div>
 
-            <StatusChipGrid
-              items={[
-                {
-                  label: messages.analyzer.internalClassification,
-                  toneClassName: resolveClassificationTone(
-                    result.internal_prediction,
-                  ),
-                  value: resolveClassificationLabel(result.internal_prediction),
-                },
-                {
-                  label: messages.analyzer.gptClassification,
-                  toneClassName: resolveClassificationTone(
-                    result.gpt_prediction,
-                  ),
-                  value: resolveClassificationLabel(
+            <dl className="grid gap-x-6 gap-y-3 border-y border-border/50 py-4 text-sm lg:grid-cols-2">
+              <div className="space-y-1">
+                <dt className="app-label text-left text-xs">
+                  {messages.analyzer.internalClassification}
+                </dt>
+                <dd className="text-foreground">
+                  {resolveClassificationLabel(result.internal_prediction)}
+                </dd>
+              </div>
+              <div className="space-y-1">
+                <dt className="app-label text-left text-xs">
+                  {messages.analyzer.gptClassification}
+                </dt>
+                <dd className="text-foreground">
+                  {resolveClassificationLabel(
                     result.gpt_prediction,
                     result.productive_category,
-                  ),
-                },
-              ]}
-            />
+                  )}
+                </dd>
+              </div>
+            </dl>
 
-            <LabeledContentCard
-              className="app-panel-card"
-              label={messages.analyzer.summary}
-              value={result.summary}
-            />
+            <section className="space-y-2 rounded-2xl border border-border/50 bg-background/35 px-4 py-3">
+              <p className="app-label text-left text-sm">
+                {messages.analyzer.summary}
+              </p>
+              <div className="text-base leading-8 text-foreground">
+                {result.summary}
+              </div>
+            </section>
 
-            <PanelSurface className="app-panel-card space-y-3">
-              <SectionHeading
-                align="center"
-                description={messages.analyzer.suggestedResponseDescription}
-                icon={Mail}
-                title={messages.analyzer.suggestedResponse}
-              />
+            <section className="space-y-3 rounded-2xl border border-border/50 bg-background/35 px-4 py-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <SectionHeading
+                  align="center"
+                  description={messages.analyzer.suggestedResponseDescription}
+                  icon={Mail}
+                  title={messages.analyzer.suggestedResponse}
+                />
+                <Button
+                  className="rounded-full px-4"
+                  onClick={() => void handleCopySuggestedResponse()}
+                  size="sm"
+                  type="button"
+                  variant={hasCopiedSuggestedResponse ? "default" : "outline"}
+                >
+                  {hasCopiedSuggestedResponse ? (
+                    <Check className="mr-2 h-4 w-4" />
+                  ) : (
+                    <Copy className="mr-2 h-4 w-4" />
+                  )}
+                  {hasCopiedSuggestedResponse
+                    ? messages.analyzer.copiedSuggestedResponse
+                    : messages.analyzer.copySuggestedResponse}
+                </Button>
+              </div>
               <MonospaceContent className="mx-auto max-w-2xl">
                 {result.suggested_response}
               </MonospaceContent>
-            </PanelSurface>
+            </section>
 
-            <PanelSurface className="app-panel-card space-y-3">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <details className="group rounded-2xl border border-border/50 bg-background/35 px-4 py-3">
+              <summary className="flex cursor-pointer list-none items-start justify-between gap-3">
                 <div className="space-y-1">
                   <p className="app-title">
                     {messages.analyzer.receivedContent}
@@ -210,37 +263,23 @@ export function AnalysisResultPanel({
                       : messages.analyzer.noInlineContentDescription}
                   </p>
                 </div>
-
                 {contentToShow ? (
-                  <Button
-                    className="rounded-full px-4"
-                    onClick={onToggleContent}
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                  >
-                    {isContentExpanded
-                      ? messages.analyzer.showLessContent
-                      : messages.analyzer.showAllContent}
-                  </Button>
+                  <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground transition group-open:text-foreground">
+                    <ChevronDown className="h-4 w-4 transition group-open:rotate-180" />
+                  </span>
                 ) : null}
-              </div>
+              </summary>
 
               {contentToShow ? (
-                <MonospaceContent
-                  className={cn(
-                    "mx-auto max-w-2xl",
-                    isContentExpanded ? "" : "max-h-48 overflow-hidden",
-                  )}
-                >
+                <MonospaceContent className="mt-4 max-h-80 overflow-auto text-muted-foreground">
                   {contentToShow}
                 </MonospaceContent>
               ) : (
-                <p className="text-sm leading-7 text-muted-foreground">
+                <p className="mt-4 text-sm leading-7 text-muted-foreground">
                   {messages.analyzer.noInlineContentAvailable}
                 </p>
               )}
-            </PanelSurface>
+            </details>
           </motion.div>
         ) : null}
       </AnimatePresence>
