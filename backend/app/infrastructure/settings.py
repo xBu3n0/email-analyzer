@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     app_name: str
     api_prefix: str
     cors_origins: str
+    cors_origin_regex: str | None = r"^https?://web\..+(:\d+)?$"
     analysis_provider: str
     database_url: str
     max_text_length: int
