@@ -72,9 +72,9 @@ services:
     ports:
       - "${AKHQ_PORT}:8080"
 
-  classical-email-processor:
+  internal-email-processor:
     build:
-      context: ./classical-email-processor
+      context: ./internal-email-processor
     restart: on-failure
     env_file:
       - ./.env.docker
@@ -109,7 +109,7 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
-      classical-email-processor:
+      internal-email-processor:
         condition: service_started
       llm-email-processor:
         condition: service_started
