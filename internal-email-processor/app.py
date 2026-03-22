@@ -15,7 +15,7 @@ async def main() -> None:
     consumer = AIOKafkaConsumer(
         os.environ["KAFKA_EMAIL_REQUEST_TOPIC"],
         bootstrap_servers=os.environ["KAFKA_BOOTSTRAP_SERVERS"],
-        group_id=os.environ["CLASSICAL_PROCESSOR_CONSUMER_GROUP"],
+        group_id=os.environ["INTERNAL_PROCESSOR_CONSUMER_GROUP"],
         auto_offset_reset="earliest",
         value_deserializer=lambda value: json.loads(value.decode("utf-8")),
     )
