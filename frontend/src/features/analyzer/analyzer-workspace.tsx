@@ -1,6 +1,14 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FileText, Mail, SendHorizontal, Waypoints } from "lucide-react";
+import {
+  ClipboardList,
+  FileText,
+  Mail,
+  ScanSearch,
+  SendHorizontal,
+  Waypoints,
+} from "lucide-react";
+import { Link } from "react-router-dom";
 
 import {
   AnalysisResponse,
@@ -98,6 +106,14 @@ export function AnalyzerWorkspace() {
   const tabLabels: Record<InputMode, string> = {
     text: messages.analyzer.rawTextTab,
     file: messages.analyzer.fileTab,
+  };
+  const submitDescriptions: Record<InputMode, string> = {
+    text: messages.analyzer.submitTextDescription,
+    file: messages.analyzer.submitFileDescription,
+  };
+  const contentHints: Record<InputMode, string> = {
+    text: messages.analyzer.contentTextHint,
+    file: messages.analyzer.contentFileHint,
   };
   const phaseMessages: Record<
     Exclude<AnalysisStreamPhase, "completed">,
@@ -216,6 +232,7 @@ export function AnalyzerWorkspace() {
         : result?.summary || messages.analyzer.waitingSocketEvent;
   const contentToShow =
     displayedContent ?? result?.extracted_text_preview ?? "";
+  const normalizedCharacterCount = rawText.trim().length;
   const resolveClassificationLabel = (value: boolean | null) => {
     if (value === null) {
       return messages.analyzer.unknown;
@@ -239,11 +256,27 @@ export function AnalyzerWorkspace() {
     <div className="space-y-6 pb-8">
       <Card className="rounded-[2.25rem] border-border/70 bg-card/84 shadow-[0_20px_60px_-34px_rgba(15,23,42,0.3)]">
         <CardHeader className="space-y-3">
-          <CardTitle className="text-2xl">
-            {messages.analyzer.submitTitle}
-          </CardTitle>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary">
+                <ScanSearch className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                <CardTitle className="text-2xl">
+                  {messages.analyzer.submitTitle}
+                </CardTitle>
+              </div>
+            </div>
+            <Link
+              className="inline-flex h-11 items-center justify-center rounded-full border border-border/70 bg-background/75 px-5 text-sm font-medium text-muted-foreground transition hover:border-primary/30 hover:bg-primary/5 hover:text-foreground"
+              to="/history"
+            >
+              <ClipboardList className="mr-2 h-4 w-4" />
+              {messages.analyzer.openHistory}
+            </Link>
+          </div>
           <CardDescription className="max-w-2xl">
-            {messages.analyzer.submitDescription}
+            {submitDescriptions[mode]}
           </CardDescription>
         </CardHeader>
 
@@ -273,16 +306,27 @@ export function AnalyzerWorkspace() {
                 ))}
               </TabsList>
 
-              <TabsContent value={INPUT_MODES[0]} className="space-y-2">
-                <Label htmlFor="content">
-                  {messages.analyzer.contentLabel}
-                </Label>
-                <Textarea
-                  id="content"
-                  value={rawText}
-                  onChange={(event) => setRawText(event.target.value)}
-                  placeholder={messages.analyzer.contentPlaceholder}
-                />
+              <TabsContent value={INPUT_MODES[0]} className="space-y-3">
+                <div className="space-y-2">
+                  <Label htmlFor="content">
+                    {messages.analyzer.contentLabel}
+                  </Label>
+                  <Textarea
+                    id="content"
+                    value={rawText}
+                    onChange={(event) => setRawText(event.target.value)}
+                    placeholder={messages.analyzer.contentPlaceholder}
+                  />
+                </div>
+                <div className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+                  <p>{contentHints[mode]}</p>
+                  <p>
+                    {messages.analyzer.characterCount}:{" "}
+                    <span className="font-medium text-foreground">
+                      {normalizedCharacterCount}
+                    </span>
+                  </p>
+                </div>
               </TabsContent>
 
               <TabsContent value={INPUT_MODES[1]} className="space-y-2">
@@ -330,201 +374,190 @@ export function AnalyzerWorkspace() {
             </Button>
           </form>
 
-          <section className="space-y-5 rounded-[1.9rem] border border-border/70 bg-secondary/20 p-6 sm:p-7">
-            <div className="mx-auto max-w-3xl space-y-2 text-center">
-              <h2 className="text-xl font-semibold text-foreground">
-                {messages.analyzer.resultTitle}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {messages.analyzer.resultDescription}
-              </p>
-            </div>
-
-            {acceptedRequest ? (
-              <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center text-sm text-muted-foreground">
-                <p>
-                  <span className="font-semibold text-foreground">
-                    {messages.analyzer.requestId}:
-                  </span>{" "}
-                  {acceptedRequest.request_id}
-                </p>
-                <p>
-                  <span className="font-semibold text-foreground">
-                    {messages.analyzer.requestStatus}:
-                  </span>{" "}
-                  {analysisPhase === "completed"
-                    ? messages.analyzer.completedStatus
-                    : activePhaseMessage}
-                </p>
-                <p>
-                  <span className="font-semibold text-foreground">
-                    {messages.analyzer.requestSource}:
-                  </span>{" "}
-                  {messages.sourceType[acceptedRequest.source_type]}
+          {acceptedRequest || result ? (
+            <section className="space-y-5 rounded-[1.9rem] border border-border/70 bg-secondary/20 p-6 sm:p-7">
+              <div className="mx-auto max-w-3xl space-y-2 text-center">
+                <h2 className="text-xl font-semibold text-foreground">
+                  {messages.analyzer.resultTitle}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {messages.analyzer.resultDescription}
                 </p>
               </div>
-            ) : null}
 
-            <AnimatePresence initial={false} mode="wait">
-              {acceptedRequest && !result ? (
-                <motion.div
-                  key="analysis-stream"
-                  {...RESULT_PANEL_TRANSITION}
-                  className="mx-auto max-w-2xl space-y-3 rounded-[1.5rem] border border-border/70 bg-background/70 p-5 text-center"
-                >
-                  <div className="mx-auto max-w-2xl space-y-1 text-center">
-                    <div className="flex items-center justify-center gap-3">
-                      <Waypoints className="h-5 w-5 shrink-0 text-primary" />
-                      <p className="text-base font-semibold text-foreground">
-                        {messages.analyzer.websocketTitle}
-                      </p>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {activePhaseMessage}
-                    </p>
-                  </div>
-                  <p className="text-sm leading-7 text-foreground">
-                    {latestStreamMessage}
+              {acceptedRequest ? (
+                <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center text-sm text-muted-foreground">
+                  <p>
+                    <span className="font-semibold text-foreground">
+                      {messages.analyzer.requestId}:
+                    </span>{" "}
+                    {acceptedRequest.request_id}
                   </p>
-                </motion.div>
+                  <p>
+                    <span className="font-semibold text-foreground">
+                      {messages.analyzer.requestStatus}:
+                    </span>{" "}
+                    {analysisPhase === "completed"
+                      ? messages.analyzer.completedStatus
+                      : activePhaseMessage}
+                  </p>
+                  <p>
+                    <span className="font-semibold text-foreground">
+                      {messages.analyzer.requestSource}:
+                    </span>{" "}
+                    {messages.sourceType[acceptedRequest.source_type]}
+                  </p>
+                </div>
               ) : null}
 
-              {result ? (
-                <motion.div
-                  key="analysis-result"
-                  {...RESULT_PANEL_TRANSITION}
-                  className="mx-auto max-w-3xl space-y-4"
-                >
-                  <div
-                    className={cn(
-                      "mx-auto max-w-xl rounded-full border px-5 py-3 text-center text-sm font-medium",
-                      resultToneClasses[resultIndex],
-                    )}
+              <AnimatePresence initial={false} mode="wait">
+                {acceptedRequest && !result ? (
+                  <motion.div
+                    key="analysis-stream"
+                    {...RESULT_PANEL_TRANSITION}
+                    className="mx-auto max-w-2xl space-y-3 rounded-[1.5rem] border border-border/70 bg-background/70 p-5 text-center"
                   >
-                    <span className="mr-2 text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                      {messages.analyzer.finalDecision}
-                    </span>
-                    {badgeLabels[resultIndex]}
-                  </div>
-
-                  <div className="grid gap-3 md:grid-cols-2">
-                    <ClassificationChip
-                      label={messages.analyzer.internalClassification}
-                      toneClassName={resolveClassificationTone(
-                        result.internal_prediction,
-                      )}
-                      value={resolveClassificationLabel(
-                        result.internal_prediction,
-                      )}
-                    />
-                    <ClassificationChip
-                      label={messages.analyzer.gptClassification}
-                      toneClassName={resolveClassificationTone(
-                        result.gpt_prediction,
-                      )}
-                      value={resolveClassificationLabel(result.gpt_prediction)}
-                    />
-                  </div>
-
-                  <div className="space-y-2 rounded-[1.5rem] border border-border/70 bg-background/70 p-5 text-center">
-                    <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                      {messages.analyzer.classification}
-                    </p>
-                    <p className="text-base font-semibold text-foreground">
-                      {classificationLabels[resultIndex]}
-                    </p>
-                  </div>
-
-                  <div className="space-y-2 rounded-[1.5rem] border border-border/70 bg-background/70 p-5 text-center">
-                    <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                      {messages.analyzer.summary}
-                    </p>
-                    <p className="text-sm leading-7 text-foreground">
-                      {result.summary}
-                    </p>
-                  </div>
-
-                  <div className="space-y-3 rounded-[1.5rem] border border-border/70 bg-background/70 p-5">
                     <div className="mx-auto max-w-2xl space-y-1 text-center">
                       <div className="flex items-center justify-center gap-3">
-                        <Mail className="h-5 w-5 shrink-0 text-primary" />
+                        <Waypoints className="h-5 w-5 shrink-0 text-primary" />
                         <p className="text-base font-semibold text-foreground">
-                          {messages.analyzer.suggestedResponse}
+                          {messages.analyzer.websocketTitle}
                         </p>
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        {messages.analyzer.suggestedResponseDescription}
+                        {activePhaseMessage}
                       </p>
                     </div>
-                    <pre className="mx-auto max-w-2xl whitespace-pre-wrap font-mono text-sm leading-7 text-foreground">
-                      {result.suggested_response}
-                    </pre>
-                  </div>
+                    <p className="text-sm leading-7 text-foreground">
+                      {latestStreamMessage}
+                    </p>
+                  </motion.div>
+                ) : null}
 
-                  <div className="space-y-3 rounded-[1.5rem] border border-border/70 bg-background/70 p-5">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="space-y-1">
-                        <p className="text-base font-semibold text-foreground">
-                          {messages.analyzer.receivedContent}
-                        </p>
+                {result ? (
+                  <motion.div
+                    key="analysis-result"
+                    {...RESULT_PANEL_TRANSITION}
+                    className="mx-auto max-w-3xl space-y-4"
+                  >
+                    <div
+                      className={cn(
+                        "mx-auto max-w-xl rounded-full border px-5 py-3 text-center text-sm font-medium",
+                        resultToneClasses[resultIndex],
+                      )}
+                    >
+                      <span className="mr-2 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                        {messages.analyzer.finalDecision}
+                      </span>
+                      {badgeLabels[resultIndex]}
+                    </div>
+
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <ClassificationChip
+                        label={messages.analyzer.internalClassification}
+                        toneClassName={resolveClassificationTone(
+                          result.internal_prediction,
+                        )}
+                        value={resolveClassificationLabel(
+                          result.internal_prediction,
+                        )}
+                      />
+                      <ClassificationChip
+                        label={messages.analyzer.gptClassification}
+                        toneClassName={resolveClassificationTone(
+                          result.gpt_prediction,
+                        )}
+                        value={resolveClassificationLabel(
+                          result.gpt_prediction,
+                        )}
+                      />
+                    </div>
+
+                    <div className="space-y-2 rounded-[1.5rem] border border-border/70 bg-background/70 p-5 text-center">
+                      <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                        {messages.analyzer.classification}
+                      </p>
+                      <p className="text-base font-semibold text-foreground">
+                        {classificationLabels[resultIndex]}
+                      </p>
+                    </div>
+
+                    <div className="space-y-2 rounded-[1.5rem] border border-border/70 bg-background/70 p-5 text-center">
+                      <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                        {messages.analyzer.summary}
+                      </p>
+                      <p className="text-sm leading-7 text-foreground">
+                        {result.summary}
+                      </p>
+                    </div>
+
+                    <div className="space-y-3 rounded-[1.5rem] border border-border/70 bg-background/70 p-5">
+                      <div className="mx-auto max-w-2xl space-y-1 text-center">
+                        <div className="flex items-center justify-center gap-3">
+                          <Mail className="h-5 w-5 shrink-0 text-primary" />
+                          <p className="text-base font-semibold text-foreground">
+                            {messages.analyzer.suggestedResponse}
+                          </p>
+                        </div>
                         <p className="text-sm text-muted-foreground">
-                          {displayedContent
-                            ? messages.analyzer.receivedContentDescription
-                            : messages.analyzer.noInlineContentDescription}
+                          {messages.analyzer.suggestedResponseDescription}
                         </p>
+                      </div>
+                      <pre className="mx-auto max-w-2xl whitespace-pre-wrap font-mono text-sm leading-7 text-foreground">
+                        {result.suggested_response}
+                      </pre>
+                    </div>
+
+                    <div className="space-y-3 rounded-[1.5rem] border border-border/70 bg-background/70 p-5">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="space-y-1">
+                          <p className="text-base font-semibold text-foreground">
+                            {messages.analyzer.receivedContent}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {displayedContent
+                              ? messages.analyzer.receivedContentDescription
+                              : messages.analyzer.noInlineContentDescription}
+                          </p>
+                        </div>
+
+                        {contentToShow ? (
+                          <Button
+                            className="rounded-full px-4"
+                            onClick={() =>
+                              setIsContentExpanded((current) => !current)
+                            }
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                          >
+                            {isContentExpanded
+                              ? messages.analyzer.showLessContent
+                              : messages.analyzer.showAllContent}
+                          </Button>
+                        ) : null}
                       </div>
 
                       {contentToShow ? (
-                        <Button
-                          className="rounded-full px-4"
-                          onClick={() =>
-                            setIsContentExpanded((current) => !current)
-                          }
-                          size="sm"
-                          type="button"
-                          variant="outline"
+                        <pre
+                          className={cn(
+                            "mx-auto max-w-2xl whitespace-pre-wrap font-mono text-sm leading-7 text-foreground",
+                            isContentExpanded ? "" : "max-h-48 overflow-hidden",
+                          )}
                         >
-                          {isContentExpanded
-                            ? messages.analyzer.showLessContent
-                            : messages.analyzer.showAllContent}
-                        </Button>
-                      ) : null}
+                          {contentToShow}
+                        </pre>
+                      ) : (
+                        <p className="text-sm leading-7 text-muted-foreground">
+                          {messages.analyzer.noInlineContentAvailable}
+                        </p>
+                      )}
                     </div>
-
-                    {contentToShow ? (
-                      <pre
-                        className={cn(
-                          "mx-auto max-w-2xl whitespace-pre-wrap font-mono text-sm leading-7 text-foreground",
-                          isContentExpanded ? "" : "max-h-48 overflow-hidden",
-                        )}
-                      >
-                        {contentToShow}
-                      </pre>
-                    ) : (
-                      <p className="text-sm leading-7 text-muted-foreground">
-                        {messages.analyzer.noInlineContentAvailable}
-                      </p>
-                    )}
-                  </div>
-                </motion.div>
-              ) : null}
-
-              {!acceptedRequest && !result ? (
-                <motion.div
-                  key="analysis-empty"
-                  {...RESULT_PANEL_TRANSITION}
-                  className="mx-auto max-w-2xl rounded-[1.5rem] border border-dashed border-border bg-background/55 p-8 text-center"
-                >
-                  <p className="text-lg font-semibold text-foreground">
-                    {messages.analyzer.emptyTitle}
-                  </p>
-                  <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                    {messages.analyzer.emptyDescription}
-                  </p>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-          </section>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            </section>
+          ) : null}
         </CardContent>
       </Card>
     </div>

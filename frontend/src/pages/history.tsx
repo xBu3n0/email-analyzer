@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { ClipboardList, ScanSearch } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import {
@@ -185,10 +186,26 @@ export default function HistoryPage() {
   );
 
   return (
-    <div className="pb-8">
+    <div className="space-y-6 pb-8">
       <Card className="rounded-[2rem] border-border/70 bg-card/84 shadow-[0_16px_48px_-32px_rgba(15,23,42,0.28)]">
         <CardHeader className="space-y-3">
-          <CardTitle>{messages.history.title}</CardTitle>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary">
+                <ClipboardList className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                <CardTitle>{messages.history.title}</CardTitle>
+              </div>
+            </div>
+            <Link
+              className="inline-flex h-11 items-center justify-center rounded-full border border-border/70 bg-background/75 px-5 text-sm font-medium text-muted-foreground transition hover:border-primary/30 hover:bg-primary/5 hover:text-foreground"
+              to="/"
+            >
+              <ScanSearch className="mr-2 h-4 w-4" />
+              {messages.history.openAnalyzer}
+            </Link>
+          </div>
           <CardDescription>{messages.history.description}</CardDescription>
         </CardHeader>
 
