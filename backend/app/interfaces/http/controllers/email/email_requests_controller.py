@@ -15,7 +15,7 @@ from app.application.use_cases import (
 )
 from app.domain import EmailSourceType
 from app.domain.exceptions import InvalidDomainException
-from app.domain.value_objects import EmailFilename, EmailText
+from app.domain.value_objects import EmailFilename, EmailText, normalize_email_text
 from app.interfaces.http.dependencies import (
     get_document_content_extractor,
     get_delete_email_request_history_item_use_case,
@@ -90,7 +90,7 @@ async def queue_raw_email(
     try:
         return await _queue_email_text(
             use_case,
-            email=EmailText(payload.email),
+            email=EmailText(normalize_email_text(payload.email)),
         )
     except InvalidDomainException as exc:
         raise EmailRequestInvalidHttpException(detail=str(exc)) from exc

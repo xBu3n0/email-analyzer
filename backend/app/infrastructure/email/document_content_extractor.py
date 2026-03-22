@@ -6,7 +6,7 @@ from pypdf import PdfReader
 from app.application.errors import InvalidEmailRequestError, UnsupportedDocumentTypeError
 from app.domain import EmailDocumentContent, EmailSourceType
 from app.domain.exceptions import InvalidDomainException
-from app.domain.value_objects import EmailFilename, EmailText
+from app.domain.value_objects import EmailFilename, EmailText, normalize_email_text
 
 
 class DefaultDocumentContentExtractor:
@@ -30,7 +30,7 @@ class DefaultDocumentContentExtractor:
 
             try:
                 return EmailDocumentContent(
-                    text=EmailText(text),
+                    text=EmailText(normalize_email_text(text)),
                     source_type=EmailSourceType.TXT,
                     filename=EmailFilename(filename) if filename else None,
                 )
@@ -45,7 +45,7 @@ class DefaultDocumentContentExtractor:
 
             try:
                 return EmailDocumentContent(
-                    text=EmailText(text),
+                    text=EmailText(normalize_email_text(text)),
                     source_type=EmailSourceType.PDF,
                     filename=EmailFilename(filename) if filename else None,
                 )
