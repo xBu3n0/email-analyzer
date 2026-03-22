@@ -77,18 +77,18 @@ Motivação:
 ```mermaid
 flowchart TD
     A["Usuário"] -->|"digita texto ou envia arquivo"| B["Página Analyzer"]
-    B -->|"POST /api/email-requests"| C["Backend API"]
-    B -->|"POST /api/email-requests/upload"| C
+    B -->|"POST https://api.<host>/email-requests"| C["Backend API"]
+    B -->|"POST https://api.<host>/email-requests/upload"| C
 
     C -->|"retorna request_id"| B
-    B -->|"abre WS /api/ws/request_id"| D["Analysis Stream"]
+    B -->|"abre WS wss://api.<host>/ws/request_id"| D["Analysis Stream"]
     D -->|"status e resultado"| B
 
     A -->|"abre histórico"| E["Página History"]
-    E -->|"GET /api/email-requests/history"| C
+    E -->|"GET https://api.<host>/email-requests/history"| C
     C -->|"itens paginados"| E
 
-    E -->|"DELETE /api/email-requests/request_id"| C
+    E -->|"DELETE https://api.<host>/email-requests/request_id"| C
     C -->|"204 ou erro"| E
 ```
 
@@ -178,8 +178,8 @@ Base técnica:
 
 - `lib/request.ts` encapsula `fetch`
 - `requestJson` e `requestVoid` padronizam leitura de erro por `detail`
-- `VITE_API_BASE_URL` define o prefixo HTTP
-- `VITE_ANALYSIS_WS_URL_TEMPLATE` define o template do socket
+- `VITE_API_BASE_URL` pode sobrescrever a base HTTP; quando vazio, o frontend troca `web.<host>` por `api.<host>`
+- `VITE_ANALYSIS_WS_URL_TEMPLATE` pode sobrescrever o template do socket; quando vazio, o frontend troca `web.<host>` por `api.<host>`
 
 ## Estado e hooks
 
@@ -278,6 +278,7 @@ npm run format:check
 ## Build e entrega
 
 - em desenvolvimento, o Vite faz proxy de `/api` e suporta WebSocket
+- em acesso via Nginx, o frontend usa `api.<host>` automaticamente quando carregado em `web.<host>`
 - em produção, o build gera `dist/`
 - o container final do frontend serve os assets estáticos por Nginx
 - lint e formatação ficam disponíveis como tooling local do projeto, sem alterar o fluxo de build por padrão

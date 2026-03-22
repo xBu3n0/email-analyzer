@@ -1,7 +1,6 @@
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(
-  /\/$/,
-  "",
-);
+import { resolveApiBaseUrl } from "@/lib/backend-origin";
+
+const apiBaseUrl = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
 interface RequestJsonOptions extends Omit<RequestInit, "body"> {
   body?: BodyInit | null;
