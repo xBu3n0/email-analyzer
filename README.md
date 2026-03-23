@@ -6,6 +6,8 @@ O projeto já implementa o fluxo principal de envio, processamento, streaming do
 
 Para um resumo operacional curto voltado a agentes e contribuidores, consulte `AGENTS.md`.
 
+Para uma visão arquitetural integrada da aplicação, consulte [`architecture.md`](./architecture.md).
+
 ## Sumário
 
 - [Visão geral](#visão-geral)
@@ -137,6 +139,22 @@ flowchart TD
 ### Motivação da arquitetura
 
 A arquitetura separa interface, orquestração, processamento e persistência para manter o backend simples, permitir processamento assíncrono e viabilizar a evolução independente dos processors. Os dois workers — interno e LLM — processam a mesma solicitação em paralelo e de forma independente; o campo `provider` no resultado final indica quais deles responderam com sucesso.
+
+### Diagramas de apoio
+
+As imagens abaixo complementam o diagrama textual e ajudam na visualização do fluxo completo da aplicação.
+
+**Diagrama manual da arquitetura**
+
+Esta imagem foi criada manualmente no Excalidraw durante a etapa de arquitetura, antes do desenvolvimento da aplicação, para organizar a estrutura inicial da solução e visualizar como frontend, backend, Kafka, banco de dados e processors se conectariam no fluxo principal.
+
+![Architecture](./.docs/architecture.png)
+
+**Diagrama complementar gerado por IA**
+
+Este diagrama foi gerado por IA com base na documentação do projeto e serve como apoio visual para entender o caminho completo entre interface, backend, mensageria, processors e persistência.
+
+![Architecture AI](./.docs/architecture_ai.png)
 
 ## Estado atual do produto
 
