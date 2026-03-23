@@ -401,7 +401,7 @@ Forçar recriação a partir do template:
 | Grupo | Variáveis |
 | --- | --- |
 | Backend | `APP_NAME`, `API_PREFIX`, `BACKEND_HOST`, `BACKEND_PORT`, `DATABASE_URL`, `MAX_TEXT_LENGTH`, `CORS_ORIGINS`, `CORS_ORIGIN_REGEX` |
-| Kafka | `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_EMAIL_REQUEST_TOPIC`, `KAFKA_INTERNAL_RESULT_TOPIC`, `KAFKA_GPT_RESULT_TOPIC` e consumer groups |
+| Kafka | `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_EMAIL_REQUEST_TOPIC`, `KAFKA_INTERNAL_RESULT_TOPIC`, `KAFKA_GPT_RESULT_TOPIC`, `KAFKA_NODE_ID`, `KAFKA_EXTERNAL_ADVERTISED_HOST` e consumer groups |
 | Worker LLM | `LLM_PROCESSOR_OPENAI_BASE_URL`, `LLM_PROCESSOR_OPENAI_API_KEY`, `LLM_PROCESSOR_OPENAI_MODEL` |
 | MinIO | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `MINIO_BUCKET`, `MINIO_PORT`, `MINIO_CONSOLE_PORT` |
 | Modelo interno | `INTERNAL_PROCESSOR_MODEL_MINIO_ENDPOINT`, `INTERNAL_PROCESSOR_MODEL_BUCKET`, `INTERNAL_PROCESSOR_MODEL_PREFIX`, `INTERNAL_PROCESSOR_MODEL_CACHE_DIR`, `INTERNAL_PROCESSOR_MODEL_MAX_LENGTH` |
@@ -412,6 +412,7 @@ Observações:
 - `VITE_CONTACT_PHONE` é usado pelo frontend para montar o link público de WhatsApp
 - `LLM_PROCESSOR_OPENAI_MODEL` é opcional. Se omitido, o worker seleciona automaticamente o primeiro modelo disponível no endpoint configurado. Para garantir consistência de resultados em produção, defina esse valor explicitamente.
 - `MAX_TEXT_LENGTH` controla o limite de caracteres aceito após extração do conteúdo. Consulte `.env.local.example` para o valor padrão.
+- `KAFKA_BOOTSTRAP_SERVERS` deve continuar apontando para o listener interno usado pelos containers, enquanto `KAFKA_EXTERNAL_ADVERTISED_HOST` deve apontar para o DNS/IP publico do host no deploy.
 - O serviço `minio-seed` espelha `model/artifacts/` para o bucket configurado em `MINIO_BUCKET`. Com o valor padrão `models`, o arquivo `model/artifacts/bertimbau_email_productivity/final_model/model.safetensors` fica disponível como `models/bertimbau_email_productivity/final_model/model.safetensors`.
 - O `internal-email-processor` usa `MINIO_ROOT_USER` e `MINIO_ROOT_PASSWORD` para autenticar no MinIO e baixar o prefixo configurado em `INTERNAL_PROCESSOR_MODEL_BUCKET` e `INTERNAL_PROCESSOR_MODEL_PREFIX` antes de começar a consumir Kafka.
 
