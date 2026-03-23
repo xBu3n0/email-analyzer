@@ -1,4 +1,4 @@
-import type { ProductiveCategory } from "@/api";
+import type { EmailCategory } from "@/config/app";
 import { useI18n } from "@/i18n/use-i18n";
 import { useProductiveCategoryPresentation } from "@/hooks/use-productive-category-presentation";
 
@@ -9,24 +9,24 @@ export function useClassificationPresentation() {
 
   const resolveClassificationLabel = (
     value: boolean | null,
-    productiveCategory: ProductiveCategory | null = null,
+    category: EmailCategory | null = null,
   ) => {
     if (value === null) {
       return messages.analyzer.unknown;
     }
 
-    if (!value) {
-      return messages.analyzer.notProductive;
-    }
-
     const productiveCategoryLabel =
-      resolveProductiveCategoryLabel(productiveCategory);
+      resolveProductiveCategoryLabel(category);
 
     if (!productiveCategoryLabel) {
-      return messages.analyzer.productive;
+      return value
+        ? messages.analyzer.productive
+        : messages.analyzer.notProductive;
     }
 
-    return `${messages.analyzer.productive} · ${productiveCategoryLabel}`;
+    return `${
+      value ? messages.analyzer.productive : messages.analyzer.notProductive
+    } · ${productiveCategoryLabel}`;
   };
 
   const resolveClassificationTone = (value: boolean | null) => {

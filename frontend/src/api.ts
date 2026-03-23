@@ -3,14 +3,14 @@ import {
   ANALYSIS_SOCKET,
   ANALYSIS_STREAM_TIMEOUT_MS,
   API_PATHS,
-  PRODUCTIVE_CATEGORIES,
+  EMAIL_CATEGORIES,
   QUEUE_STATUSES,
+  type EmailCategory,
   RequestSourceType,
 } from "@/config/app";
 import { requestJson, requestVoid } from "@/lib/request";
 
 export type QueueStatus = (typeof QUEUE_STATUSES)[number];
-export type ProductiveCategory = (typeof PRODUCTIVE_CATEGORIES)[number];
 export type AnalysisProvider = (typeof ANALYSIS_PROVIDERS)[number];
 export type AnalysisStreamStatus =
   | QueueStatus
@@ -40,7 +40,8 @@ export interface AnalysisResponse {
   filename: string | null;
   character_count: number;
   productive: boolean;
-  productive_category: ProductiveCategory | null;
+  category: EmailCategory | null;
+  title: string | null;
   score: number;
   internal_prediction: boolean | null;
   gpt_prediction: boolean | null;
@@ -61,8 +62,9 @@ export interface EmailRequestHistoryItem {
   internal_prediction: boolean | null;
   gpt_prediction: boolean | null;
   productive: boolean | null;
-  productive_category: ProductiveCategory | null;
+  category: EmailCategory | null;
   provider: AnalysisProvider | null;
+  title: string | null;
   email_content: string;
   extracted_text_preview: string;
   summary: string | null;
@@ -99,7 +101,8 @@ export interface AnalysisStreamResultEvent {
   filename: string | null;
   character_count: number;
   productive: boolean;
-  productive_category: ProductiveCategory | null;
+  category: EmailCategory | null;
+  title: string | null;
   score: number;
   internal_prediction: boolean | null;
   gpt_prediction: boolean | null;
@@ -138,8 +141,8 @@ const analysisSocketStatusPhases = {
   done: "completed",
 } as const satisfies Record<string, AnalysisStreamPhase>;
 
-function isProductiveCategory(value: string): value is ProductiveCategory {
-  return PRODUCTIVE_CATEGORIES.includes(value as ProductiveCategory);
+function isEmailCategory(value: string): value is EmailCategory {
+  return EMAIL_CATEGORIES.includes(value as EmailCategory);
 }
 
 function isAnalysisProvider(value: string): value is AnalysisProvider {
@@ -215,12 +218,15 @@ function toAnalysisResponse(
       filename: readString(candidate, "filename"),
       character_count: readNumber(candidate, "character_count") ?? 0,
       productive,
-      productive_category: (() => {
-        const productiveCategory = readString(candidate, "productive_category");
-        return productiveCategory && isProductiveCategory(productiveCategory)
-          ? productiveCategory
+      category: (() => {
+        const category =
+          readString(candidate, "category") ??
+          readString(candidate, "productive_category");
+        return category && isEmailCategory(category)
+          ? category
           : null;
       })(),
+      title: readString(candidate, "title"),
       score,
       internal_prediction:
         candidate.internal_prediction === null ||
@@ -356,7 +362,7 @@ export function waitForAnalysisResult(
 
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(buildAnalysisSocketUrl(requestId));
-    const timeoutMessage = "The analysis timed out after 10 seconds.";
+    const timeoutMessage = "The analysis timed out after 30 seconds.";
     let settled = false;
     const timeoutId = window.setTimeout(() => {
       const timeoutEvent: AnalysisStreamErrorEvent = {

@@ -74,6 +74,24 @@ export const PRODUCTIVE_CATEGORIES = [
 ] as const;
 export type ProductiveCategory = (typeof PRODUCTIVE_CATEGORIES)[number];
 
+export const NON_PRODUCTIVE_CATEGORIES = [
+  "greeting",
+  "gratitude",
+  "celebration",
+  "social",
+  "marketing",
+] as const;
+export type NonProductiveCategory =
+  (typeof NON_PRODUCTIVE_CATEGORIES)[number];
+
+export const EMAIL_CATEGORIES = [
+  ...PRODUCTIVE_CATEGORIES,
+  ...NON_PRODUCTIVE_CATEGORIES,
+] as const;
+export type EmailCategory =
+  | ProductiveCategory
+  | NonProductiveCategory;
+
 export const ANALYSIS_PROVIDERS = [
   "internal",
   "gpt",
@@ -92,7 +110,7 @@ export const ANALYSIS_SOCKET = {
   urlTemplate: "/api/ws/{requestId}",
 } as const;
 
-export const ANALYSIS_STREAM_TIMEOUT_MS = 10_000;
+export const ANALYSIS_STREAM_TIMEOUT_MS = 30_000;
 
 export const PAGE_ROUTE_MARKERS = {
   index: "index",

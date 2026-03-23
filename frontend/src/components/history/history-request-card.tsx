@@ -32,8 +32,8 @@ export function HistoryRequestCard({
   const [hasCopiedSuggestedResponse, setHasCopiedSuggestedResponse] =
     useState(false);
   const headlineCandidates = [
+    item.title,
     item.filename,
-    item.summary,
     item.email_content.trim().split("\n")[0],
   ];
   const headline =
@@ -148,10 +148,7 @@ export function HistoryRequestCard({
             {messages.history.gptClassification}
           </dt>
           <dd className="text-foreground">
-            {resolveClassificationLabel(
-              item.gpt_prediction,
-              item.productive_category,
-            )}
+            {resolveClassificationLabel(item.gpt_prediction, item.category)}
           </dd>
         </div>
         <div className="space-y-1">
@@ -159,7 +156,7 @@ export function HistoryRequestCard({
             {messages.history.finalClassification}
           </dt>
           <dd className="text-foreground">
-            {resolveClassificationLabel(item.productive, item.productive_category)}
+            {resolveClassificationLabel(item.productive, item.category)}
           </dd>
         </div>
       </dl>
@@ -170,7 +167,7 @@ export function HistoryRequestCard({
             <p className="app-label text-left text-sm">
               {messages.analyzer.summary}
             </p>
-            <div className="text-sm leading-7 text-foreground">
+            <div className="whitespace-pre-wrap text-sm leading-7 text-foreground">
               {item.summary ?? messages.history.noResponse}
             </div>
           </section>

@@ -207,10 +207,7 @@ export function AnalysisResultPanel({
               </p>
               <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
                 {messages.analyzer.classification}:{" "}
-                {resolveClassificationLabel(
-                  result.productive,
-                  result.productive_category,
-                )}
+                {resolveClassificationLabel(result.productive, result.category)}
               </p>
             </div>
 
@@ -230,7 +227,7 @@ export function AnalysisResultPanel({
                 <dd className="text-foreground">
                   {resolveClassificationLabel(
                     result.gpt_prediction,
-                    result.productive_category,
+                    result.category,
                   )}
                 </dd>
               </div>
@@ -240,7 +237,7 @@ export function AnalysisResultPanel({
               <p className="app-label text-left text-sm">
                 {messages.analyzer.summary}
               </p>
-              <div className="text-base leading-8 text-foreground">
+              <div className="whitespace-pre-wrap text-base leading-8 text-foreground">
                 {result.summary}
               </div>
             </section>
