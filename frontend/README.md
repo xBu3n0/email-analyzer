@@ -66,7 +66,7 @@ Esta seção mostra como o frontend participa do fluxo de ponta a ponta.
 | 3 | Abre o WebSocket do `request_id` aceito |
 | 4 | Atualiza o estado da tela conforme os eventos chegam |
 | 5 | Exibe o resultado final ou mensagem de erro |
-| 6 | Lista, filtra e remove itens do histórico persistido |
+| 6 | Lista, filtra via API e remove itens do histórico persistido |
 
 ```mermaid
 flowchart TD
@@ -156,6 +156,7 @@ Esta seção resume a borda de integração do frontend com o backend.
 - parsing defensivo dos eventos de WebSocket
 - tradução de status do socket para fases exibidas na UI
 - montagem da URL do WebSocket a partir do template configurável
+- envio dos filtros globais do histórico por query string
 
 Valores fechados consumidos pelo frontend:
 
@@ -182,7 +183,15 @@ Esta seção descreve como o frontend organiza estado e comportamento reutilizá
 
 O frontend usa estado local e hooks utilitários, sem biblioteca global de state management.
 
-Na página de histórico, a interface também calcula contadores por classificação e categoria com base nos itens carregados na página atual, permitindo filtrar rapidamente entre grupos produtivos e não produtivos.
+Na página de histórico, a interface consulta a API com filtros globais de classificação e categoria. Os contadores mostrados na UI vêm de `summary.classification_counts` e `summary.category_counts`, calculados sobre todos os registros persistidos no banco, e não apenas sobre a página atual.
+
+Isso permite:
+
+| Comportamento | Resultado |
+| --- | --- |
+| Selecionar classificações | a consulta do histórico já volta filtrada pela API |
+| Selecionar categorias | a consulta do histórico já volta filtrada pela API |
+| Ver contadores | os números refletem o total persistido no banco |
 
 Hooks atuais:
 

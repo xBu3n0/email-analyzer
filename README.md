@@ -177,7 +177,7 @@ Esta seção lista os contratos externos mais relevantes para uso e integração
 | HTTP | `GET /health` | verifica disponibilidade do backend |
 | HTTP | `POST /api/email-requests` | recebe JSON com `email` e `persist_result` e retorna o `request_id` da solicitação aceita |
 | HTTP | `POST /api/email-requests/upload` | recebe `multipart/form-data` com `file` (`.txt` ou `.pdf`) e `persist_result`, e retorna o `request_id` da solicitação aceita |
-| HTTP | `GET /api/email-requests/history?page=1&page_size=10` | retorna histórico paginado com status, classificações, resumo e resposta sugerida |
+| HTTP | `GET /api/email-requests/history?page=1&page_size=10` | retorna histórico paginado com filtros globais opcionais, resumo global de contadores e resposta persistida |
 | HTTP | `DELETE /api/email-requests/{request_id}` | remove um item salvo do histórico |
 | WebSocket | `GET /api/ws/{request_id}` | envia eventos de `status`, `result` e `error` |
 | Docs | `GET /api/docs` e `GET /api/redoc` | documentação automática da API |
@@ -201,6 +201,13 @@ Payload de aceitação:
   "filename": null
 }
 ```
+
+Parâmetros opcionais do histórico:
+
+| Parâmetro | Uso |
+| --- | --- |
+| `classifications` | aplica filtro global por `productive`, `not_productive` e `unknown` antes da paginação |
+| `categories` | aplica filtro global por categoria antes da paginação |
 
 Valores fechados usados nos contratos:
 
@@ -235,6 +242,31 @@ Evento final do WebSocket:
 ```
 
 O campo `provider` indica quais workers contribuíram para o resultado consolidado. No fluxo atual, o evento final de WebSocket só é emitido quando ambos os workers responderam com dados suficientes para concluir a solicitação. Por isso, esse payload final tende a chegar com `provider: "internal+gpt"`.
+
+Payload resumido do histórico:
+
+```json
+{
+  "items": [],
+  "page": 1,
+  "page_size": 10,
+  "total_items": 0,
+  "total_pages": 0,
+  "summary": {
+    "classification_counts": {
+      "productive": 0,
+      "not_productive": 0,
+      "unknown": 0
+    },
+    "category_counts": {
+      "meeting": 3,
+      "spam": 2
+    }
+  }
+}
+```
+
+Os contadores em `summary` são globais e consideram todos os registros persistidos no banco, não apenas a página atual.
 
 ### Comportamento de erro
 

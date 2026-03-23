@@ -193,6 +193,8 @@ Consulte os contratos da API em [`/api/docs`](http://localhost:8000/api/docs) pa
 
 A página de histórico mostra apenas solicitações persistidas no banco. Solicitações transitórias continuam acessíveis apenas durante o processamento em tempo real e não são recuperáveis após o encerramento da conexão WebSocket.
 
+O endpoint de histórico também devolve um resumo global com contadores por classificação e categoria, calculado sobre todos os registros persistidos no banco.
+
 ## Mensageria e realtime
 
 Esta seção descreve a integração do backend com Kafka e WebSocket.
@@ -224,6 +226,17 @@ Quando um resultado chega:
 ### Comportamento com falha parcial
 
 Se apenas um worker responder com sucesso, a solicitação pode ficar em `processing` temporariamente. Se um processor publicar erro, o backend muda a solicitação para `failed`. Se o resultado final não for consolidado em até 30 segundos, o backend também marca a solicitação como `failed`.
+
+### Histórico com filtros globais
+
+O endpoint `GET /api/email-requests/history` aceita filtros opcionais antes da paginação:
+
+| Parâmetro | Uso |
+| --- | --- |
+| `classifications` | filtra por `productive`, `not_productive` e `unknown` |
+| `categories` | filtra por qualquer valor fechado de `category` |
+
+A resposta também inclui `summary.classification_counts` e `summary.category_counts`, ambos calculados globalmente no banco para permitir que o frontend mostre contadores totais sem depender dos itens da página atual.
 
 ## Padrões de implementação
 
