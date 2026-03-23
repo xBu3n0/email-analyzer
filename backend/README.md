@@ -78,7 +78,7 @@ flowchart TD
     D --> F["LLM Processor"]
 
     E -->|"prediction"| G[("Kafka internal result")]
-    F -->|"prediction + summary"| H[("Kafka llm result")]
+    F -->|"prediction + category + title + summary"| H[("Kafka llm result")]
 
     G -->|"consumer backend"| B
     H -->|"consumer backend"| B
@@ -159,7 +159,8 @@ Campos de destaque:
 | Origem do conteúdo (`raw`, `txt`, `pdf`) | Indica como o conteúdo entrou no sistema |
 | Status da solicitação | Representa o estágio de processamento |
 | Classificações persistidas | Armazena os sinais produzidos pelos workers |
-| Categoria produtiva | Registra a categoria quando o resultado é produtivo |
+| Categoria final | Registra a categoria retornada pelo provider LLM, tanto produtiva quanto não produtiva |
+| Título curto | Guarda a chamada curta usada no histórico |
 | Resumo e resposta sugerida | Guarda os campos textuais retornados pelo provider LLM |
 | Datas de recebimento e criação | Permitem ordenação e rastreabilidade |
 
@@ -169,7 +170,7 @@ Campos com valores fechados:
 | --- | --- |
 | `source_type` | `raw`, `txt`, `pdf` |
 | `status` | `pending`, `processing`, `completed`, `failed` |
-| `productive_category` | `meeting`, `task`, `follow_up`, `project`, `request`, `finance`, `hiring`, `support`, `administrative` |
+| `category` | `meeting`, `task`, `follow_up`, `project`, `request`, `finance`, `hiring`, `support`, `administrative`, `greeting`, `gratitude`, `celebration`, `social`, `marketing`, `spam` |
 
 Esses campos usam enums no domínio e na persistência para manter o contrato consistente no código e no banco.
 
@@ -208,7 +209,7 @@ Mensagem publicada no tópico de entrada:
 Resultados consumidos:
 
 - o processor interno publica `prediction`
-- o processor LLM publica `prediction`, `productive_category`, `summary` e `suggested_response`
+- o processor LLM publica `prediction`, `category`, `title`, `summary` e `suggested_response`
 - em caso de falha, o worker pode publicar `status_code` e um corpo `error` para que o backend estruture a mensagem final do WebSocket
 
 Quando um resultado chega:
@@ -222,7 +223,7 @@ Quando um resultado chega:
 
 ### Comportamento com falha parcial
 
-Se apenas um worker responder com sucesso, a solicitação pode ficar em `processing` temporariamente. Se um processor publicar erro, o backend muda a solicitação para `failed`. Se o resultado final não for consolidado em até 10 segundos, o backend também marca a solicitação como `failed`.
+Se apenas um worker responder com sucesso, a solicitação pode ficar em `processing` temporariamente. Se um processor publicar erro, o backend muda a solicitação para `failed`. Se o resultado final não for consolidado em até 30 segundos, o backend também marca a solicitação como `failed`.
 
 ## Padrões de implementação
 

@@ -1,6 +1,6 @@
 # LLM Email Processor
 
-Worker Kafka responsável por classificar a solicitação com apoio de uma API OpenAI-compatible e gerar resumo e resposta sugerida.
+Worker Kafka responsável por classificar a solicitação com apoio de uma API OpenAI-compatible e gerar categoria, título curto, resumo e resposta sugerida.
 
 ## Sumário
 
@@ -23,7 +23,7 @@ Esta seção resume o papel do processor LLM na arquitetura.
 | Serviço | Worker Kafka do provider LLM |
 | Tecnologia principal | Python 3.11 + aiokafka + OpenAI SDK |
 | Entrada principal | Mensagens do tópico de solicitações |
-| Saída principal | Classificação GPT, categoria produtiva, resumo e resposta sugerida |
+| Saída principal | Classificação GPT, categoria, título curto, resumo e resposta sugerida |
 | Objetivo | Produzir uma análise mais rica do conteúdo com apoio de um modelo compatível com OpenAI |
 
 ## Stack
@@ -35,7 +35,7 @@ Esta seção lista a base técnica usada no serviço.
 | Linguagem | Python 3.11 |
 | Mensageria | aiokafka |
 | Cliente LLM | `openai` com `AsyncOpenAI` |
-| Runtime | Script único em `app.py` |
+| Runtime | Pacote Python com entrypoint em `app.py` e módulos em `app/` |
 | Container | Imagem Python slim com execução direta via `python app.py` |
 
 ## Papel no fluxo
@@ -48,7 +48,7 @@ Esta seção mostra como o processor LLM participa do pipeline.
 | 2 | Lê `request_id` e `content` do payload |
 | 3 | Resolve o modelo a ser usado |
 | 4 | Envia o conteúdo para a API OpenAI-compatible |
-| 5 | Valida o JSON retornado |
+| 5 | Interpreta o JSON retornado pela API compatível |
 | 6 | Publica o resultado em `KAFKA_GPT_RESULT_TOPIC` |
 
 ### Contrato exigido do modelo
@@ -56,11 +56,12 @@ Esta seção mostra como o processor LLM participa do pipeline.
 O prompt do worker exige um JSON estrito com:
 
 - `productive`
-- `productive_category`
+- `category`
+- `title`
 - `summary`
 - `suggested_response`
 
-Quando `productive` é `true`, `productive_category` deve ser exatamente um entre:
+Quando `productive` é `true`, `category` deve ser exatamente um entre:
 
 - `meeting`
 - `task`
@@ -71,6 +72,15 @@ Quando `productive` é `true`, `productive_category` deve ser exatamente um entr
 - `hiring`
 - `support`
 - `administrative`
+
+Quando `productive` é `false`, `category` deve ser exatamente um entre:
+
+- `greeting`
+- `gratitude`
+- `celebration`
+- `social`
+- `marketing`
+- `spam`
 
 ## Resolução do modelo
 
@@ -105,8 +115,9 @@ Saída produzida:
   "processor": "gpt",
   "content": "texto do e-mail",
   "prediction": true,
-  "productive_category": "meeting",
-  "summary": "Resumo curto",
+  "category": "meeting",
+  "title": "Reunião ainda hoje",
+  "summary": "ℹ️ Resumo em múltiplas linhas",
   "suggested_response": "Resposta sugerida"
 }
 ```

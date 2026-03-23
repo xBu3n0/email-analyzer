@@ -53,7 +53,7 @@ Esta seção apresenta o escopo do projeto e os diretórios principais da soluç
 | `backend/` | API FastAPI organizada em camadas (`domain`, `application`, `infrastructure`, `interfaces`) |
 | `frontend/` | SPA em React + Vite com Tailwind, roteamento baseado em arquivos, i18n, tema claro/escuro e histórico |
 | `internal-email-processor/` | Worker Kafka reservado ao processor interno de classificação de e-mails |
-| `llm-email-processor/` | Worker Kafka que usa uma API OpenAI-compatible para gerar classificação, resumo e resposta sugerida |
+| `llm-email-processor/` | Worker Kafka que usa uma API OpenAI-compatible para gerar classificação, categoria, título curto, resumo e resposta sugerida |
 | `model/` | Workspace offline para análise, estudo, treinamento e testes dos modelos candidatos ao `internal-email-processor`. Não participa do fluxo principal — é usado para desenvolvimento e avaliação local de modelos antes de integrá-los ao processor interno. |
 | `nginx/` | Configuração de acesso da stack Docker |
 | `scripts/` | Utilitários para gerar ambiente e subir a stack |
@@ -105,7 +105,7 @@ Esta seção resume como os serviços se conectam do envio da solicitação até
 | 1 | O usuário envia texto bruto ou um arquivo `.txt`/`.pdf` pelo frontend |
 | 2 | O backend valida/extrai o conteúdo, persiste a solicitação no PostgreSQL ou mantém estado transitório em memória e publica a mensagem em Kafka |
 | 3 | O `internal-email-processor` consome a solicitação e publica uma classificação interna |
-| 4 | O `llm-email-processor` consome a mesma solicitação e publica classificação, resumo e resposta sugerida |
+| 4 | O `llm-email-processor` consome a mesma solicitação e publica classificação, categoria, título curto, resumo e resposta sugerida |
 | 5 | O backend consome os resultados de ambos os workers, atualiza o estado da solicitação e transmite o progresso/resultado via WebSocket |
 | 6 | O frontend acompanha o processamento em tempo real e também exibe o histórico salvo com paginação e exclusão |
 
@@ -122,7 +122,7 @@ flowchart TD
     D --> F["LLM Email Processor"]
 
     E -->|"prediction"| G[("Kafka<br/>KAFKA_INTERNAL_RESULT_TOPIC")]
-    F -->|"prediction + summary + suggested_response"| H[("Kafka<br/>KAFKA_GPT_RESULT_TOPIC")]
+    F -->|"prediction + category + title + summary + suggested_response"| H[("Kafka<br/>KAFKA_GPT_RESULT_TOPIC")]
 
     G -->|"consumer de resultados"| B
     H -->|"consumer de resultados"| B
@@ -148,8 +148,8 @@ Esta seção consolida o estágio atual do produto em termos de entrega e limita
 | --- | --- |
 | Submissão | texto bruto; arquivo `.txt` ou `.pdf`; normalização e extração de conteúdo no backend antes da fila |
 | Processamento | processamento assíncrono com Kafka; dois providers independentes (heurística interna + LLM) |
-| Resultado | classificação de produtividade com categoria; resumo e resposta sugerida; streaming via WebSocket |
-| Histórico | persistência opcional em PostgreSQL; visualização paginada; exclusão de análises persistidas |
+| Resultado | classificação de produtividade com categoria; título curto, resumo e resposta sugerida; streaming via WebSocket |
+| Histórico | persistência opcional em PostgreSQL; visualização paginada; filtros e contadores por classificação/categoria; exclusão de análises persistidas |
 | UX | tema claro/escuro persistido; internacionalização `en` e `pt-BR`; link de contato por WhatsApp |
 
 **Limitações atuais**
@@ -209,7 +209,7 @@ Valores fechados usados nos contratos:
 | `source_type` | `raw`, `txt`, `pdf` |
 | `status` | `pending`, `processing`, `completed`, `failed` |
 | `provider` | `internal`, `gpt`, `internal+gpt` |
-| `productive_category` | `meeting`, `task`, `follow_up`, `project`, `request`, `finance`, `hiring`, `support`, `administrative` |
+| `category` | `meeting`, `task`, `follow_up`, `project`, `request`, `finance`, `hiring`, `support`, `administrative`, `greeting`, `gratitude`, `celebration`, `social`, `marketing`, `spam` |
 
 Evento final do WebSocket:
 
@@ -222,7 +222,8 @@ Evento final do WebSocket:
   "filename": null,
   "character_count": 1234,
   "productive": true,
-  "productive_category": "meeting",
+  "category": "meeting",
+  "title": "Reunião hoje à tarde",
   "score": 1.0,
   "internal_prediction": true,
   "gpt_prediction": true,
@@ -243,7 +244,7 @@ O campo `provider` indica quais workers contribuíram para o resultado consolida
 | Conteúdo acima de `MAX_TEXT_LENGTH` | `HTTP 422` com descrição do erro |
 | Worker LLM falha | a solicitação é marcada como `failed` e o WebSocket envia o erro estruturado do processor |
 | Worker interno falha | a solicitação é marcada como `failed` e o WebSocket envia o erro estruturado do processor |
-| Timeout de consolidação | se não houver resultado final em até 10 segundos, a solicitação é marcada como `failed` |
+| Timeout de consolidação | se não houver resultado final em até 30 segundos, a solicitação é marcada como `failed` |
 | Kafka indisponível | `HTTP 503` na aceitação da solicitação |
 
 ### Como interpretar esta seção
@@ -278,9 +279,9 @@ Worker Kafka que chama uma API OpenAI-compatible configurada por ambiente.
 | Tipo | Worker Kafka conectado a uma API OpenAI-compatible |
 | Uso atual | Consome mensagens do tópico de solicitações |
 | Resolução de modelo | Se `LLM_PROCESSOR_OPENAI_MODEL` não estiver definido, o worker lista os modelos disponíveis no endpoint configurado e seleciona o primeiro da lista retornada |
-| Contrato do modelo | JSON com `productive`, `productive_category`, `summary` e `suggested_response` |
+| Contrato do modelo | JSON com `productive`, `category`, `title`, `summary` e `suggested_response` |
 | Idioma de saída | Usa o idioma dominante do e-mail; se não conseguir identificar com confiança, usa português do Brasil |
-| Saída atual | Publica o resultado no tópico GPT (`gpt_prediction`, `summary`, `suggested_response`) ou um erro estruturado com `status_code` e corpo `error` |
+| Saída atual | Publica o resultado no tópico GPT (`gpt_prediction`, `category`, `title`, `summary`, `suggested_response`) ou um erro estruturado com `status_code` e corpo `error` |
 
 Ele pode apontar tanto para a API da OpenAI quanto para um endpoint local compatível, dependendo das variáveis de ambiente.
 
@@ -290,7 +291,7 @@ Os dois workers processam a mesma solicitação em paralelo, cada um com uma res
 
 ### Comportamento com falha parcial
 
-Se um worker publicar erro, a solicitação passa para `failed` e o WebSocket informa qual processor falhou, junto de `status`, `type`, `code` e `message` quando esses dados estiverem disponíveis. Se nenhum resultado final chegar em até 10 segundos, o backend também marca a solicitação como `failed`.
+Se um worker publicar erro, a solicitação passa para `failed` e o WebSocket informa qual processor falhou, junto de `status`, `type`, `code` e `message` quando esses dados estiverem disponíveis. Se nenhum resultado final chegar em até 30 segundos, o backend também marca a solicitação como `failed`.
 
 ## Banco de dados
 
@@ -299,8 +300,8 @@ Esta seção resume o que é mantido em persistência para suportar histórico e
 | Item | Detalhe |
 | --- | --- |
 | Tabela principal | `email_requests_records` |
-| Campos persistidos | `request_id`, `email_content`, `source_type`, `filename`, `character_count`, `topic`, `status`, `internal_prediction`, `gpt_prediction`, `productive_category`, `summary`, `suggested_response`, `received_at`, `created_at` |
-| Campos com valores fechados | `source_type`, `status` e `productive_category` |
+| Campos persistidos | `request_id`, `email_content`, `source_type`, `filename`, `character_count`, `topic`, `status`, `internal_prediction`, `gpt_prediction`, `category`, `title`, `summary`, `suggested_response`, `received_at`, `created_at` |
+| Campos com valores fechados | `source_type`, `status` e `category` |
 
 O histórico exibido no frontend é derivado diretamente desses registros.
 

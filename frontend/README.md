@@ -66,7 +66,7 @@ Esta seção mostra como o frontend participa do fluxo de ponta a ponta.
 | 3 | Abre o WebSocket do `request_id` aceito |
 | 4 | Atualiza o estado da tela conforme os eventos chegam |
 | 5 | Exibe o resultado final ou mensagem de erro |
-| 6 | Lista e remove itens do histórico persistido |
+| 6 | Lista, filtra e remove itens do histórico persistido |
 
 ```mermaid
 flowchart TD
@@ -131,7 +131,7 @@ Responsabilidades principais:
 | Enfileiramento | Chamar `queueRawEmail` ou `queueEmailDocument` |
 | Stream | Abrir o stream com `waitForAnalysisResult` |
 | Fases | Refletir fases como `connecting`, `queued`, `processing`, `failed` e `completed` |
-| Resultado | Exibir classificação, resumo, resposta sugerida e conteúdo recebido |
+| Resultado | Exibir classificação, categoria, título curto, resumo, resposta sugerida e conteúdo recebido |
 
 ### Persistência opcional
 
@@ -164,7 +164,7 @@ Valores fechados consumidos pelo frontend:
 | `source_type` | `raw`, `txt`, `pdf` |
 | `status` | `pending`, `processing`, `completed`, `failed` |
 | `provider` | `internal`, `gpt`, `internal+gpt` |
-| `productive_category` | `meeting`, `task`, `follow_up`, `project`, `request`, `finance`, `hiring`, `support`, `administrative` |
+| `category` | `meeting`, `task`, `follow_up`, `project`, `request`, `finance`, `hiring`, `support`, `administrative`, `greeting`, `gratitude`, `celebration`, `social`, `marketing`, `spam` |
 
 Esses valores são tipados no frontend para manter o contrato alinhado com a API. No caso de erro do processor, a UI mostra a mensagem já estruturada pelo backend no formato `processor | status | type | code | message`.
 
@@ -174,12 +174,15 @@ Esses valores são tipados no frontend para manter o contrato alinhado com a API
 - `VITE_ANALYSIS_WS_URL_TEMPLATE` define o template do socket
 - o ambiente atual espera acesso HTTP por `https://api.<host>`
 - o frontend também pode operar com `/api` quando está atrás do roteamento do Nginx
+- os links públicos do shell (`API docs` e `AKHQ`) derivam `api.<host>` e `akhq.<host>` a partir do host atual
 
 ## Estado e hooks
 
 Esta seção descreve como o frontend organiza estado e comportamento reutilizável.
 
 O frontend usa estado local e hooks utilitários, sem biblioteca global de state management.
+
+Na página de histórico, a interface também calcula contadores por classificação e categoria com base nos itens carregados na página atual, permitindo filtrar rapidamente entre grupos produtivos e não produtivos.
 
 Hooks atuais:
 
@@ -253,7 +256,7 @@ npm run format:check
 Esta seção resume como o frontend é empacotado e servido.
 
 - em desenvolvimento, o Vite faz proxy de `/api` e suporta WebSocket
-- em acesso via Nginx, o frontend pode usar `/api` e `/api/ws/{requestId}` por meio do roteamento configurado
+- em acesso via Nginx, o frontend pode usar tanto `api.<host>` diretamente quanto `/api` e `/api/ws/{requestId}` por meio do roteamento configurado
 - em produção, o build gera `dist/`
 - o container final do frontend serve os assets estáticos por Nginx
 
