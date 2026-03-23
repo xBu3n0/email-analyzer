@@ -7,6 +7,7 @@ from app.domain.entities import (
     QueuedEmailRequest,
 )
 from app.domain.value_objects import (
+    EMAIL_CATEGORY_VALUES,
     AnalysisProvider,
     CharacterCount,
     EmailCategory,
@@ -25,6 +26,7 @@ from app.domain.value_objects import (
 
 __all__ = [
     "CharacterCount",
+    "EMAIL_CATEGORY_VALUES",
     "EmailDocumentContent",
     "EmailCategory",
     "EmailFilename",

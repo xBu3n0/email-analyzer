@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.application.errors import EmailRequestPersistenceError
@@ -59,13 +59,20 @@ class SqlAlchemyEmailRequestRepository:
         *,
         page: int,
         page_size: int,
+        classifications: tuple[str, ...] = (),
+        categories: tuple[str, ...] = (),
     ) -> tuple[list[EmailRequestRecordModel], int]:
         offset = (page - 1) * page_size
+        filters = _build_history_filters(
+            classifications=classifications,
+            categories=categories,
+        )
 
         try:
             async with self._session_manager.session() as session:
                 items_statement = (
                     select(EmailRequestRecordModel)
+                    .where(*filters)
                     .order_by(
                         EmailRequestRecordModel.created_at.desc(),
                         EmailRequestRecordModel.request_id.desc(),
@@ -73,7 +80,11 @@ class SqlAlchemyEmailRequestRepository:
                     .offset(offset)
                     .limit(page_size)
                 )
-                total_statement = select(func.count()).select_from(EmailRequestRecordModel)
+                total_statement = (
+                    select(func.count())
+                    .select_from(EmailRequestRecordModel)
+                    .where(*filters)
+                )
 
                 items = list(await session.scalars(items_statement))
                 total_items = await session.scalar(total_statement)
@@ -81,6 +92,53 @@ class SqlAlchemyEmailRequestRepository:
         except SQLAlchemyError as exc:
             raise EmailRequestPersistenceError(
                 "Failed to load the email request history."
+            ) from exc
+
+    async def get_history_summary(self) -> tuple[dict[str, int], dict[str, int]]:
+        prediction = _history_prediction_expression()
+
+        try:
+            async with self._session_manager.session() as session:
+                productive_count = await session.scalar(
+                    select(func.count())
+                    .select_from(EmailRequestRecordModel)
+                    .where(prediction.is_(True))
+                )
+                not_productive_count = await session.scalar(
+                    select(func.count())
+                    .select_from(EmailRequestRecordModel)
+                    .where(prediction.is_(False))
+                )
+                unknown_count = await session.scalar(
+                    select(func.count())
+                    .select_from(EmailRequestRecordModel)
+                    .where(prediction.is_(None))
+                )
+                category_rows = await session.execute(
+                    select(
+                        EmailRequestRecordModel.category,
+                        func.count(),
+                    )
+                    .where(EmailRequestRecordModel.category.is_not(None))
+                    .group_by(EmailRequestRecordModel.category)
+                )
+                category_counts = {
+                    str(category): int(count)
+                    for category, count in category_rows.all()
+                    if category is not None
+                }
+
+                return (
+                    {
+                        "productive": int(productive_count or 0),
+                        "not_productive": int(not_productive_count or 0),
+                        "unknown": int(unknown_count or 0),
+                    },
+                    category_counts,
+                )
+        except SQLAlchemyError as exc:
+            raise EmailRequestPersistenceError(
+                "Failed to load the email request history summary."
             ) from exc
 
     async def delete_by_request_id(self, request_id: str) -> bool:
@@ -183,3 +241,37 @@ class SqlAlchemyEmailRequestRepository:
             return QueueStatus.PROCESSING
 
         return QueueStatus.PENDING
+
+
+def _history_prediction_expression():
+    return func.coalesce(
+        EmailRequestRecordModel.gpt_prediction,
+        EmailRequestRecordModel.internal_prediction,
+    )
+
+
+def _build_history_filters(
+    *,
+    classifications: tuple[str, ...],
+    categories: tuple[str, ...],
+):
+    filters = []
+    prediction = _history_prediction_expression()
+
+    if classifications:
+        classification_filters = []
+        for classification in classifications:
+            if classification == "productive":
+                classification_filters.append(prediction.is_(True))
+            elif classification == "not_productive":
+                classification_filters.append(prediction.is_(False))
+            elif classification == "unknown":
+                classification_filters.append(prediction.is_(None))
+
+        if classification_filters:
+            filters.append(or_(*classification_filters))
+
+    if categories:
+        filters.append(EmailRequestRecordModel.category.in_(categories))
+
+    return filters

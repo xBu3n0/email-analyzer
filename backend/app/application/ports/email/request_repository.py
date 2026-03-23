@@ -19,7 +19,13 @@ class EmailRequestRepository(Protocol):
         *,
         page: int,
         page_size: int,
+        classifications: tuple[str, ...] = (),
+        categories: tuple[str, ...] = (),
     ) -> tuple[list[EmailRequestRecordModel], int]: ...
+
+    async def get_history_summary(
+        self,
+    ) -> tuple[dict[str, int], dict[str, int]]: ...
 
     async def delete_by_request_id(self, request_id: str) -> bool: ...
 

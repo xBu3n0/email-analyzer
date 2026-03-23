@@ -1,4 +1,8 @@
-from app.domain.value_objects.email.category import EmailCategory, parse_email_category
+from app.domain.value_objects.email.category import (
+    EMAIL_CATEGORY_VALUES,
+    EmailCategory,
+    parse_email_category,
+)
 from app.domain.value_objects.email.character_count import CharacterCount
 from app.domain.value_objects.email.filename import EmailFilename
 from app.domain.value_objects.email.non_productive_category import NonProductiveCategory
@@ -12,6 +16,7 @@ from app.domain.value_objects.email.topic import TopicName
 
 __all__ = [
     "CharacterCount",
+    "EMAIL_CATEGORY_VALUES",
     "EmailFilename",
     "EmailCategory",
     "NonProductiveCategory",

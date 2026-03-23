@@ -13,7 +13,7 @@ from app.application.use_cases import (
     QueueEmailRequestCommand,
     QueueEmailRequestUseCase,
 )
-from app.domain import EmailSourceType
+from app.domain import EMAIL_CATEGORY_VALUES, EmailSourceType
 from app.domain.exceptions import InvalidDomainException
 from app.domain.value_objects import EmailFilename, EmailText, normalize_email_text
 from app.interfaces.http.dependencies import (
@@ -46,9 +46,22 @@ router = APIRouter(prefix="/email-requests", tags=["email-requests"])
 async def list_email_request_history(
     page: int = Query(1, ge=1, description="1-based result page."),
     page_size: int = Query(10, ge=1, le=50, description="Number of records per page."),
+    classifications: list[str] = Query(
+        default_factory=list,
+        description="Optional global classification filters. Accepted values: productive, not_productive, unknown.",
+    ),
+    categories: list[str] = Query(
+        default_factory=list,
+        description="Optional category filters applied before pagination.",
+    ),
     use_case: ListEmailRequestsHistoryUseCase = Depends(get_list_email_requests_history_use_case),
 ) -> EmailRequestHistoryPageResponse:
-    history_page = await use_case.execute(page=page, page_size=page_size)
+    history_page = await use_case.execute(
+        page=page,
+        page_size=page_size,
+        classifications=tuple(_validate_history_classifications(classifications)),
+        categories=tuple(_validate_history_categories(categories)),
+    )
     return EmailRequestHistoryPageResponse.from_entity(history_page)
 
 
@@ -157,3 +170,31 @@ async def _queue_email_text(
         raise EmailRequestPersistenceFailedHttpException(detail=str(exc)) from exc
 
     return QueueEmailRequestResponse.from_entity(queued_email_request)
+
+
+def _validate_history_classifications(values: list[str]) -> list[str]:
+    allowed_values = {"productive", "not_productive", "unknown"}
+    invalid_values = sorted({value for value in values if value not in allowed_values})
+
+    if invalid_values:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                "Invalid history classification filters: "
+                + ", ".join(invalid_values)
+            ),
+        )
+
+    return values
+
+
+def _validate_history_categories(values: list[str]) -> list[str]:
+    invalid_values = sorted({value for value in values if value not in EMAIL_CATEGORY_VALUES})
+
+    if invalid_values:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Invalid history category filters: " + ", ".join(invalid_values),
+        )
+
+    return values

@@ -89,6 +89,7 @@ class EmailRequestHistoryPageResponse(BaseModel):
     page_size: int
     total_items: int
     total_pages: int
+    summary: dict[str, dict[str, int]]
 
     @classmethod
     def from_entity(cls, history_page: EmailRequestHistoryPage) -> "EmailRequestHistoryPageResponse":
@@ -98,6 +99,10 @@ class EmailRequestHistoryPageResponse(BaseModel):
             page_size=history_page.page_size,
             total_items=history_page.total_items,
             total_pages=history_page.total_pages,
+            summary={
+                "classification_counts": history_page.classification_counts,
+                "category_counts": history_page.category_counts,
+            },
         )
 
 

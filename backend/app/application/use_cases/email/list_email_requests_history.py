@@ -10,6 +10,8 @@ class EmailRequestHistoryPage:
     page: int
     page_size: int
     total_items: int
+    classification_counts: dict[str, int]
+    category_counts: dict[str, int]
 
     @property
     def total_pages(self) -> int:
@@ -32,10 +34,17 @@ class ListEmailRequestsHistoryUseCase:
         *,
         page: int,
         page_size: int,
+        classifications: tuple[str, ...] = (),
+        categories: tuple[str, ...] = (),
     ) -> EmailRequestHistoryPage:
+        classification_counts, category_counts = (
+            await self._email_request_repository.get_history_summary()
+        )
         items, total_items = await self._email_request_repository.list_history(
             page=page,
             page_size=page_size,
+            classifications=classifications,
+            categories=categories,
         )
 
         return EmailRequestHistoryPage(
@@ -43,4 +52,6 @@ class ListEmailRequestsHistoryUseCase:
             page=page,
             page_size=page_size,
             total_items=total_items,
+            classification_counts=classification_counts,
+            category_counts=category_counts,
         )

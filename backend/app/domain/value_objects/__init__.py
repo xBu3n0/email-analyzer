@@ -1,4 +1,5 @@
 from app.domain.value_objects.email import (
+    EMAIL_CATEGORY_VALUES,
     AnalysisProvider,
     CharacterCount,
     EmailCategory,
@@ -17,6 +18,7 @@ from app.domain.value_objects.health import ServiceStatus
 
 __all__ = [
     "CharacterCount",
+    "EMAIL_CATEGORY_VALUES",
     "EmailFilename",
     "EmailCategory",
     "NonProductiveCategory",
