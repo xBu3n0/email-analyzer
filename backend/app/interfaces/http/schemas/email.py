@@ -3,9 +3,11 @@ from pydantic import BaseModel, Field
 from app.application.use_cases.email import EmailRequestHistoryPage
 from app.domain import (
     AnalysisProvider,
+    NonProductiveCategory,
     ProductiveCategory,
     QueueStatus,
     QueuedEmailRequest,
+    parse_email_category,
 )
 from app.domain.entities import EmailSourceType
 from app.infrastructure.persistence.models import EmailRequestRecordModel
@@ -50,8 +52,9 @@ class EmailRequestHistoryItemResponse(BaseModel):
     internal_prediction: bool | None = None
     gpt_prediction: bool | None = None
     productive: bool | None = None
-    productive_category: ProductiveCategory | None = None
+    category: ProductiveCategory | NonProductiveCategory | None = None
     provider: AnalysisProvider | None = None
+    title: str | None = None
     email_content: str
     extracted_text_preview: str
     summary: str | None = None
@@ -70,8 +73,9 @@ class EmailRequestHistoryItemResponse(BaseModel):
             internal_prediction=record.internal_prediction,
             gpt_prediction=record.gpt_prediction,
             productive=_resolve_productive(record),
-            productive_category=record.productive_category,
+            category=_resolve_category(record.category),
             provider=_resolve_provider(record),
+            title=record.title,
             email_content=record.email_content,
             extracted_text_preview=record.email_content[:400],
             summary=record.summary,
@@ -121,3 +125,13 @@ def _resolve_provider(record: EmailRequestRecordModel) -> AnalysisProvider | Non
         return AnalysisProvider.INTERNAL
 
     return None
+
+
+def _resolve_category(value: str | None) -> ProductiveCategory | NonProductiveCategory | None:
+    if value is None:
+        return None
+
+    try:
+        return parse_email_category(value)
+    except ValueError:
+        return None

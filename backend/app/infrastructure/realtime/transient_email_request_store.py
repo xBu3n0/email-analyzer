@@ -2,10 +2,10 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from app.domain import (
+    EmailCategory,
     EmailProcessor,
     EmailQueueMessage,
     EmailSourceType,
-    ProductiveCategory,
     QueueStatus,
     QueuedEmailRequest,
 )
@@ -22,7 +22,8 @@ class TransientEmailRequestState:
     status: QueueStatus
     internal_prediction: bool | None
     gpt_prediction: bool | None
-    productive_category: ProductiveCategory | None
+    category: EmailCategory | None
+    title: str | None
     summary: str | None
     suggested_response: str | None
     received_at: datetime
@@ -49,7 +50,8 @@ class TransientEmailRequestStore:
             status=queued_request.status,
             internal_prediction=None,
             gpt_prediction=None,
-            productive_category=None,
+            category=None,
+            title=None,
             summary=None,
             suggested_response=None,
             received_at=message.received_at,
@@ -66,7 +68,8 @@ class TransientEmailRequestStore:
         processor: EmailProcessor,
         prediction: bool,
         content: str | None = None,
-        productive_category: ProductiveCategory | None = None,
+        category: EmailCategory | None = None,
+        title: str | None = None,
         summary: str | None = None,
         suggested_response: str | None = None,
     ) -> TransientEmailRequestState | None:
@@ -82,7 +85,8 @@ class TransientEmailRequestStore:
             state.internal_prediction = prediction
         elif processor is EmailProcessor.GPT:
             state.gpt_prediction = prediction
-            state.productive_category = productive_category if prediction else None
+            state.category = category
+            state.title = title
             state.summary = summary
             state.suggested_response = suggested_response
         else:

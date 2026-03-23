@@ -10,7 +10,7 @@ from app.infrastructure.realtime import (
 )
 
 router = APIRouter(tags=["email-requests"])
-STREAM_TIMEOUT_SECONDS = 10
+STREAM_TIMEOUT_SECONDS = 30
 
 
 @router.websocket("/ws/{request_id}")
@@ -115,7 +115,7 @@ async def _enforce_stream_timeout(
     if failures:
         detail = " | ".join(failure.detail for failure in failures)
     else:
-        detail = "Analysis timed out after 10 seconds without a final result."
+        detail = "Analysis timed out after 30 seconds without a final result."
 
     await websocket.send_json(
         build_error_event(

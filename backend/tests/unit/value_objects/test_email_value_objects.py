@@ -2,13 +2,17 @@ import pytest
 
 from app.domain import (
     CharacterCount,
+    EmailCategory,
     EmailFilename,
     EmailRequestId,
     EmailText,
     InvalidDomainException,
+    NonProductiveCategory,
+    ProductiveCategory,
     QueueStatus,
     TopicName,
     normalize_email_text,
+    parse_email_category,
 )
 
 
@@ -103,6 +107,74 @@ def test_string_email_value_objects_reject_untrimmed_values(
 def test_queue_status_rejects_unknown_values() -> None:
     with pytest.raises(ValueError):
         QueueStatus("queued")
+
+
+@pytest.mark.parametrize(
+    ("category", "expected_value"),
+    [
+        (ProductiveCategory.MEETING, "meeting"),
+        (ProductiveCategory.TASK, "task"),
+        (ProductiveCategory.FOLLOW_UP, "follow_up"),
+        (ProductiveCategory.PROJECT, "project"),
+        (ProductiveCategory.REQUEST, "request"),
+        (ProductiveCategory.FINANCE, "finance"),
+        (ProductiveCategory.HIRING, "hiring"),
+        (ProductiveCategory.SUPPORT, "support"),
+        (ProductiveCategory.ADMINISTRATIVE, "administrative"),
+    ],
+)
+def test_productive_category_accepts_supported_values(
+    category: ProductiveCategory,
+    expected_value: str,
+) -> None:
+    value_object = ProductiveCategory(expected_value)
+
+    assert value_object is category
+    assert value_object.value == expected_value
+
+
+@pytest.mark.parametrize(
+    ("category", "expected_value"),
+    [
+        (NonProductiveCategory.GREETING, "greeting"),
+        (NonProductiveCategory.GRATITUDE, "gratitude"),
+        (NonProductiveCategory.CELEBRATION, "celebration"),
+        (NonProductiveCategory.SOCIAL, "social"),
+        (NonProductiveCategory.MARKETING, "marketing"),
+    ],
+)
+def test_non_productive_category_accepts_supported_values(
+    category: NonProductiveCategory,
+    expected_value: str,
+) -> None:
+    value_object = NonProductiveCategory(expected_value)
+
+    assert value_object is category
+    assert value_object.value == expected_value
+
+
+def test_productive_category_rejects_unknown_values() -> None:
+    with pytest.raises(ValueError):
+        ProductiveCategory("other")
+
+
+def test_non_productive_category_rejects_unknown_values() -> None:
+    with pytest.raises(ValueError):
+        NonProductiveCategory("other")
+
+
+@pytest.mark.parametrize(
+    ("raw_value", "expected_category"),
+    [
+        ("meeting", ProductiveCategory.MEETING),
+        ("gratitude", NonProductiveCategory.GRATITUDE),
+    ],
+)
+def test_parse_email_category_resolves_both_groups(
+    raw_value: str,
+    expected_category: EmailCategory,
+) -> None:
+    assert parse_email_category(raw_value) is expected_category
 
 
 def test_normalize_email_text_normalizes_whitespace_and_linebreaks() -> None:

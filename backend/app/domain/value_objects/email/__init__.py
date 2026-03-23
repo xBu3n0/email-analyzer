@@ -1,5 +1,7 @@
+from app.domain.value_objects.email.category import EmailCategory, parse_email_category
 from app.domain.value_objects.email.character_count import CharacterCount
 from app.domain.value_objects.email.filename import EmailFilename
+from app.domain.value_objects.email.non_productive_category import NonProductiveCategory
 from app.domain.value_objects.email.processor import EmailProcessor
 from app.domain.value_objects.email.productive_category import ProductiveCategory
 from app.domain.value_objects.email.provider import AnalysisProvider
@@ -11,6 +13,8 @@ from app.domain.value_objects.email.topic import TopicName
 __all__ = [
     "CharacterCount",
     "EmailFilename",
+    "EmailCategory",
+    "NonProductiveCategory",
     "EmailProcessor",
     "EmailRequestId",
     "EmailText",
@@ -19,4 +23,5 @@ __all__ = [
     "AnalysisProvider",
     "TopicName",
     "normalize_email_text",
+    "parse_email_category",
 ]

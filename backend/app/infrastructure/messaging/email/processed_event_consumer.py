@@ -4,7 +4,7 @@ import logging
 
 from aiokafka import AIOKafkaConsumer
 
-from app.domain import EmailProcessor, ProductiveCategory, QueueStatus
+from app.domain import EmailCategory, EmailProcessor, QueueStatus, parse_email_category
 from app.infrastructure.persistence.email_request_repository import SqlAlchemyEmailRequestRepository
 from app.infrastructure.realtime import (
     ProcessorFailureStore,
@@ -129,7 +129,8 @@ class KafkaProcessedEventConsumer:
             processor=processor_kind,
             prediction=prediction,
             content=payload.get("content") if isinstance(payload.get("content"), str) else None,
-            productive_category=_resolve_productive_category(payload.get("productive_category")),
+            category=_resolve_category(payload.get("category") or payload.get("productive_category")),
+            title=payload.get("title") if isinstance(payload.get("title"), str) else None,
             summary=payload.get("summary") if isinstance(payload.get("summary"), str) else None,
             suggested_response=payload.get("suggested_response")
             if isinstance(payload.get("suggested_response"), str)
@@ -157,7 +158,8 @@ class KafkaProcessedEventConsumer:
         processor: EmailProcessor,
         prediction: bool,
         content: str | None = None,
-        productive_category: ProductiveCategory | None = None,
+        category: EmailCategory | None = None,
+        title: str | None = None,
         summary: str | None = None,
         suggested_response: str | None = None,
     ):
@@ -167,7 +169,8 @@ class KafkaProcessedEventConsumer:
                 processor=processor,
                 prediction=prediction,
                 content=content,
-                productive_category=productive_category,
+                category=category,
+                title=title,
                 summary=summary,
                 suggested_response=suggested_response,
             )
@@ -180,7 +183,8 @@ class KafkaProcessedEventConsumer:
                 processor=processor,
                 prediction=prediction,
                 content=content,
-                productive_category=productive_category,
+                category=category,
+                title=title,
                 summary=summary,
                 suggested_response=suggested_response,
             )
@@ -215,12 +219,12 @@ class KafkaProcessedEventConsumer:
         return None
 
 
-def _resolve_productive_category(value: object) -> ProductiveCategory | None:
+def _resolve_category(value: object) -> EmailCategory | None:
     if not isinstance(value, str):
         return None
 
     try:
-        return ProductiveCategory(value)
+        return parse_email_category(value)
     except ValueError:
         return None
 

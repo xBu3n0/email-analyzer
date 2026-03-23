@@ -3,9 +3,9 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.application.errors import EmailRequestPersistenceError
 from app.domain import (
+    EmailCategory,
     EmailProcessor,
     EmailQueueMessage,
-    ProductiveCategory,
     QueueStatus,
     QueuedEmailRequest,
 )
@@ -108,7 +108,8 @@ class SqlAlchemyEmailRequestRepository:
         processor: EmailProcessor,
         prediction: bool,
         content: str | None = None,
-        productive_category: ProductiveCategory | None = None,
+        category: EmailCategory | None = None,
+        title: str | None = None,
         summary: str | None = None,
         suggested_response: str | None = None,
     ) -> EmailRequestRecordModel | None:
@@ -129,7 +130,8 @@ class SqlAlchemyEmailRequestRepository:
                     record.internal_prediction = prediction
                 elif processor is EmailProcessor.GPT:
                     record.gpt_prediction = prediction
-                    record.productive_category = productive_category if prediction else None
+                    record.category = category.value if category else None
+                    record.title = title
                     record.summary = summary
                     record.suggested_response = suggested_response
                 else:

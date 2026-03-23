@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from sqlalchemy import Boolean, DateTime, Enum, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from app.domain import EmailSourceType, ProductiveCategory, QueueStatus
+from app.domain import EmailSourceType, QueueStatus
 
 
 class Base(DeclarativeBase):
@@ -42,15 +42,8 @@ class EmailRequestRecordModel(Base):
     )
     internal_prediction: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     gpt_prediction: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
-    productive_category: Mapped[ProductiveCategory | None] = mapped_column(
-        Enum(
-            ProductiveCategory,
-            native_enum=False,
-            values_callable=_enum_values,
-            validate_strings=True,
-        ),
-        nullable=True,
-    )
+    category: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    title: Mapped[str | None] = mapped_column(String(255), nullable=True)
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     suggested_response: Mapped[str | None] = mapped_column(Text, nullable=True)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

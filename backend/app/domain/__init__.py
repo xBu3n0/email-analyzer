@@ -9,21 +9,26 @@ from app.domain.entities import (
 from app.domain.value_objects import (
     AnalysisProvider,
     CharacterCount,
+    EmailCategory,
     EmailProcessor,
     EmailFilename,
+    NonProductiveCategory,
+    ProductiveCategory,
     EmailRequestId,
     EmailText,
-    ProductiveCategory,
     QueueStatus,
     ServiceStatus,
     TopicName,
     normalize_email_text,
+    parse_email_category,
 )
 
 __all__ = [
     "CharacterCount",
     "EmailDocumentContent",
+    "EmailCategory",
     "EmailFilename",
+    "NonProductiveCategory",
     "EmailProcessor",
     "EmailQueueMessage",
     "EmailRequestId",
@@ -38,4 +43,5 @@ __all__ = [
     "ServiceStatus",
     "TopicName",
     "normalize_email_text",
+    "parse_email_category",
 ]

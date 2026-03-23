@@ -47,10 +47,27 @@ class SqlAlchemySessionManager:
             column["name"] for column in inspector.get_columns("email_requests_records")
         }
 
-        if "productive_category" not in existing_columns:
+        if "category" not in existing_columns:
             connection.execute(
                 text(
                     "ALTER TABLE email_requests_records "
-                    "ADD COLUMN productive_category VARCHAR(128)"
+                    "ADD COLUMN category VARCHAR(128)"
+                )
+            )
+
+        if "title" not in existing_columns:
+            connection.execute(
+                text(
+                    "ALTER TABLE email_requests_records "
+                    "ADD COLUMN title VARCHAR(255)"
+                )
+            )
+
+        if "productive_category" in existing_columns:
+            connection.execute(
+                text(
+                    "UPDATE email_requests_records "
+                    "SET category = productive_category "
+                    "WHERE category IS NULL AND productive_category IS NOT NULL"
                 )
             )

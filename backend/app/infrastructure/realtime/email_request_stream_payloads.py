@@ -71,7 +71,8 @@ def build_result_event(
         "score": score,
         "internal_prediction": record.internal_prediction,
         "gpt_prediction": record.gpt_prediction,
-        "productive_category": record.productive_category.value if record.productive_category else None,
+        "category": _serialize_category(record.category),
+        "title": record.title,
         "summary": record.summary or "Processing completed.",
         "suggested_response": record.suggested_response or "",
         "provider": _resolve_provider(record).value,
@@ -96,3 +97,10 @@ def _resolve_provider(
         return AnalysisProvider.GPT
 
     return AnalysisProvider.INTERNAL
+
+
+def _serialize_category(value: object) -> str | None:
+    if value is None:
+        return None
+
+    return value.value if hasattr(value, "value") else str(value)
