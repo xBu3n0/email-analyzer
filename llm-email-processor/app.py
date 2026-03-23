@@ -20,6 +20,16 @@ PRODUCTIVE_CATEGORIES = (
     "administrative",
 )
 
+NON_PRODUCTIVE_CATEGORIES = (
+    "greeting",
+    "gratitude",
+    "celebration",
+    "social",
+    "marketing",
+)
+
+ALL_CATEGORIES = PRODUCTIVE_CATEGORIES + NON_PRODUCTIVE_CATEGORIES
+
 SYSTEM_PROMPT = """
 Voce analisa um e-mail recebido e decide se ele e produtivo ou nao.
 O e-mail pode estar escrito em portugues ou em ingles.
@@ -40,7 +50,8 @@ Retorne apenas JSON valido com este formato exato:
 ```
 {
   "productive": boolean,
-  "productive_category": string | null,
+  "category": string,
+  "title": string,
   "summary": string,
   "suggested_response": string
 }
@@ -48,10 +59,23 @@ Retorne apenas JSON valido com este formato exato:
 
 Regras:
 - "productive" deve ser um boolean.
-- "productive_category" deve ser null para e-mails nao produtivos.
-- Se "productive" for true, "productive_category" deve ser exatamente um dos valores:
+- Se "productive" for true, "category" deve ser exatamente um dos valores:
   meeting, task, follow_up, project, request, finance, hiring, support, administrative.
-- "summary" deve ser conciso.
+- Se "productive" for false, "category" deve ser exatamente um dos valores:
+  greeting, gratitude, celebration, social, marketing.
+- "title" deve ser um resumo bem curto em uma unica linha, e nao um titulo de materia.
+- "title" deve ter no maximo 8 palavras, sem markdown e sem pontuacao desnecessaria.
+- "title" deve servir como uma chamada curta para o historico.
+- "summary" deve ser mais explicativo, com 3 a 5 linhas curtas separadas por quebra de linha.
+- A primeira linha deve resumir o tom geral e o assunto principal do e-mail.
+- As linhas seguintes devem destacar urgencia, risco, sinais de alerta, impacto positivo ou acao esperada quando fizer sentido.
+- Use apenas icones simples e relevantes no inicio de cada linha, como:
+  ✅ para algo positivo, resolvido ou seguro
+  ⏰ para urgencia, prazo ou necessidade de resposta rapida
+  ⚠️ para alerta, atencao ou risco moderado
+  🚨 para perigo, fraude, phishing ou risco alto
+  ℹ️ para contexto neutro ou informativo
+- Nao invente urgencia, risco ou perigo se o e-mail nao indicar isso.
 - "suggested_response" deve ser uma resposta pratica para o e-mail.
 - Nao inclua markdown, cercas de codigo ou qualquer texto extra.
 """.strip()
@@ -128,21 +152,18 @@ async def analyze_content(
                     "additionalProperties": False,
                     "properties": {
                         "productive": {"type": "boolean"},
-                        "productive_category": {
-                            "anyOf": [
-                                {
-                                    "type": "string",
-                                    "enum": list(PRODUCTIVE_CATEGORIES),
-                                },
-                                {"type": "null"},
-                            ]
+                        "category": {
+                            "type": "string",
+                            "enum": list(ALL_CATEGORIES),
                         },
+                        "title": {"type": "string"},
                         "summary": {"type": "string"},
                         "suggested_response": {"type": "string"},
                     },
                     "required": [
                         "productive",
-                        "productive_category",
+                        "category",
+                        "title",
                         "summary",
                         "suggested_response",
                     ],
@@ -158,35 +179,12 @@ async def analyze_content(
     print(output_text)
 
     parsed = json.loads(output_text)
-    productive = parsed.get("productive")
-    productive_category = parsed.get("productive_category")
-    summary = parsed.get("summary")
-    suggested_response = parsed.get("suggested_response")
-
-    if not isinstance(productive, bool):
-        raise RuntimeError("The local model response did not include a boolean 'productive' field.")
-
-    if productive:
-        if productive_category not in PRODUCTIVE_CATEGORIES:
-            raise RuntimeError(
-                "The local model response did not include a valid 'productive_category' for a productive email."
-            )
-    elif productive_category is not None:
-        raise RuntimeError(
-            "The local model response must set 'productive_category' to null for non-productive emails."
-        )
-
-    if not isinstance(summary, str) or not summary.strip():
-        raise RuntimeError("The local model response did not include a valid 'summary'.")
-
-    if not isinstance(suggested_response, str):
-        raise RuntimeError("The local model response did not include a valid 'suggested_response'.")
-
     return {
-        "prediction": productive,
-        "productive_category": productive_category,
-        "summary": summary.strip(),
-        "suggested_response": suggested_response.strip(),
+        "prediction": parsed["productive"],
+        "category": parsed["category"].strip(),
+        "title": parsed["title"].strip(),
+        "summary": parsed["summary"].strip(),
+        "suggested_response": parsed["suggested_response"].strip(),
     }
 
 
@@ -251,7 +249,8 @@ async def main() -> None:
                     "processor": "gpt",
                     "content": content,
                     "prediction": result["prediction"],
-                    "productive_category": result["productive_category"],
+                    "category": result["category"],
+                    "title": result["title"],
                     "summary": result["summary"],
                     "suggested_response": result["suggested_response"],
                 },
