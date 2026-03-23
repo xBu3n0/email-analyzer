@@ -201,6 +201,7 @@ const enMessages = {
     celebration: "Celebration",
     social: "Social",
     marketing: "Marketing",
+    spam: "Spam",
   },
 };
 
@@ -415,6 +416,7 @@ export const translations: Record<Locale, Messages> = {
       celebration: "Celebração",
       social: "Social",
       marketing: "Marketing",
+      spam: "Spam",
     },
   },
 };

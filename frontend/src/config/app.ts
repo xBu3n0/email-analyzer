@@ -80,6 +80,7 @@ export const NON_PRODUCTIVE_CATEGORIES = [
   "celebration",
   "social",
   "marketing",
+  "spam",
 ] as const;
 export type NonProductiveCategory =
   (typeof NON_PRODUCTIVE_CATEGORIES)[number];
