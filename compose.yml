@@ -59,7 +59,7 @@ services:
   akhq:
     image: tchiotludo/akhq
     restart: on-failure
-    mem_limit: ${AKHQ_MEMORY_LIMIT:-160m}
+    mem_limit: ${AKHQ_MEMORY_LIMIT:-320m}
     env_file:
       - ./.env.docker
     environment:
