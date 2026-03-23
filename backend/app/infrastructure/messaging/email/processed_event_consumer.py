@@ -4,8 +4,20 @@ import logging
 
 from aiokafka import AIOKafkaConsumer
 
-from app.domain import EmailCategory, EmailProcessor, QueueStatus, parse_email_category
-from app.infrastructure.persistence.email_request_repository import SqlAlchemyEmailRequestRepository
+from app.domain import QueueStatus
+from app.infrastructure.messaging.email.processed_event_failures import (
+    format_processor_failure,
+)
+from app.infrastructure.messaging.email.processed_event_payload import (
+    ProcessedEmailEvent,
+    parse_processed_email_event,
+)
+from app.infrastructure.messaging.email.processed_event_state_updater import (
+    ProcessedEventStateUpdater,
+)
+from app.infrastructure.persistence.email_request_repository import (
+    SqlAlchemyEmailRequestRepository,
+)
 from app.infrastructure.realtime import (
     ProcessorFailureStore,
     build_error_event,
@@ -34,12 +46,14 @@ class KafkaProcessedEventConsumer:
         missing_record_retry_attempts: int = 10,
         missing_record_retry_delay_seconds: float = 0.5,
     ) -> None:
-        self._repository = repository
-        self._transient_store = transient_store
         self._failure_store = failure_store
         self._stream_hub = stream_hub
-        self._missing_record_retry_attempts = missing_record_retry_attempts
-        self._missing_record_retry_delay_seconds = missing_record_retry_delay_seconds
+        self._state_updater = ProcessedEventStateUpdater(
+            repository=repository,
+            transient_store=transient_store,
+            missing_record_retry_attempts=missing_record_retry_attempts,
+            missing_record_retry_delay_seconds=missing_record_retry_delay_seconds,
+        )
         self._consumer = AIOKafkaConsumer(
             internal_result_topic,
             gpt_result_topic,
@@ -75,174 +89,72 @@ class KafkaProcessedEventConsumer:
             raise
 
     async def _handle_message(self, payload: dict[str, object]) -> None:
-        request_id = payload.get("request_id")
-        processor = payload.get("processor")
-
-        if not isinstance(request_id, str) or not isinstance(processor, str):
+        event = parse_processed_email_event(payload)
+        if event is None:
             return
 
-        try:
-            processor_kind = EmailProcessor(processor)
-        except ValueError:
+        if event.has_error:
+            await self._handle_processor_failure(event)
             return
 
-        error_payload = payload.get("error")
-        status_code = payload.get("status_code")
-        if isinstance(error_payload, dict):
-            formatted_error = _format_processor_failure(
-                processor_kind,
-                error_payload,
-                status_code if isinstance(status_code, int) else None,
-            )
-            failure = self._failure_store.register(
-                request_id=request_id,
-                processor=processor_kind,
-                detail=formatted_error,
-            )
-            failed_record = await self._mark_failed_with_retry(request_id=request_id)
-            if failed_record is not None:
-                await self._stream_hub.broadcast(
-                    request_id,
-                    build_status_event(
-                        request_id=request_id,
-                        status=failed_record.status,
-                        message="Analysis failed.",
-                    ),
-                )
+        if not event.has_prediction:
+            return
+
+        await self._handle_processing_result(event)
+
+    async def _handle_processor_failure(self, event: ProcessedEmailEvent) -> None:
+        formatted_error = format_processor_failure(
+            processor=event.processor,
+            error_payload=event.error_payload or {},
+            status_code=event.status_code,
+        )
+        failure = self._failure_store.register(
+            request_id=event.request_id,
+            processor=event.processor,
+            detail=formatted_error,
+        )
+        failed_record = await self._state_updater.mark_failed(request_id=event.request_id)
+        if failed_record is not None:
             await self._stream_hub.broadcast(
-                request_id,
-                build_error_event(
-                    request_id=request_id,
-                    detail=failure.detail,
-                    code="processor_failed",
-                    processor=failure.processor,
+                event.request_id,
+                build_status_event(
+                    request_id=event.request_id,
+                    status=failed_record.status,
+                    message="Analysis failed.",
                 ),
             )
-            return
+        await self._stream_hub.broadcast(
+            event.request_id,
+            build_error_event(
+                request_id=event.request_id,
+                detail=failure.detail,
+                code="processor_failed",
+                processor=failure.processor,
+            ),
+        )
 
-        prediction = payload.get("prediction")
-        if not isinstance(prediction, bool):
-            return
-
-        record = await self._apply_processing_result_with_retry(
-            request_id=request_id,
-            processor=processor_kind,
-            prediction=prediction,
-            content=payload.get("content") if isinstance(payload.get("content"), str) else None,
-            category=_resolve_category(payload.get("category") or payload.get("productive_category")),
-            title=payload.get("title") if isinstance(payload.get("title"), str) else None,
-            summary=payload.get("summary") if isinstance(payload.get("summary"), str) else None,
-            suggested_response=payload.get("suggested_response")
-            if isinstance(payload.get("suggested_response"), str)
-            else None,
+    async def _handle_processing_result(self, event: ProcessedEmailEvent) -> None:
+        record = await self._state_updater.apply_processing_result(
+            request_id=event.request_id,
+            processor=event.processor,
+            prediction=event.prediction if event.prediction is not None else False,
+            content=event.content,
+            category=event.category,
+            title=event.title,
+            summary=event.summary,
+            suggested_response=event.suggested_response,
         )
 
         if record is None:
             return
 
         await self._stream_hub.broadcast(
-            request_id,
-            build_processor_status_event(record=record, processor=processor_kind),
+            event.request_id,
+            build_processor_status_event(record=record, processor=event.processor),
         )
 
         if record.status is QueueStatus.COMPLETED:
             await self._stream_hub.broadcast(
-                request_id,
+                event.request_id,
                 build_result_event(record),
             )
-
-    async def _apply_processing_result_with_retry(
-        self,
-        *,
-        request_id: str,
-        processor: EmailProcessor,
-        prediction: bool,
-        content: str | None = None,
-        category: EmailCategory | None = None,
-        title: str | None = None,
-        summary: str | None = None,
-        suggested_response: str | None = None,
-    ):
-        for attempt in range(self._missing_record_retry_attempts):
-            record = await self._repository.apply_processing_result(
-                request_id=request_id,
-                processor=processor,
-                prediction=prediction,
-                content=content,
-                category=category,
-                title=title,
-                summary=summary,
-                suggested_response=suggested_response,
-            )
-
-            if record is not None:
-                return record
-
-            transient_state = self._transient_store.apply_processing_result(
-                request_id=request_id,
-                processor=processor,
-                prediction=prediction,
-                content=content,
-                category=category,
-                title=title,
-                summary=summary,
-                suggested_response=suggested_response,
-            )
-
-            if transient_state is not None:
-                return transient_state
-
-            if attempt < self._missing_record_retry_attempts - 1:
-                await asyncio.sleep(self._missing_record_retry_delay_seconds)
-
-        logger.warning(
-            "Dropping Kafka result event because request state was not found after retries.",
-            extra={"request_id": request_id, "processor": processor},
-        )
-        return None
-
-    async def _mark_failed_with_retry(self, *, request_id: str):
-        for attempt in range(self._missing_record_retry_attempts):
-            record = await self._repository.mark_failed(request_id=request_id)
-
-            if record is not None:
-                return record
-
-            transient_state = self._transient_store.mark_failed(request_id)
-
-            if transient_state is not None:
-                return transient_state
-
-            if attempt < self._missing_record_retry_attempts - 1:
-                await asyncio.sleep(self._missing_record_retry_delay_seconds)
-
-        return None
-
-
-def _resolve_category(value: object) -> EmailCategory | None:
-    if not isinstance(value, str):
-        return None
-
-    try:
-        return parse_email_category(value)
-    except ValueError:
-        return None
-
-
-def _format_processor_failure(
-    processor: EmailProcessor,
-    error_payload: dict[str, object],
-    status_code: int | None,
-) -> str:
-    nested_error = error_payload.get("error")
-    detail = nested_error if isinstance(nested_error, dict) else error_payload
-    message = str(detail.get("message") or "Unknown processor error.").strip()
-    error_type = str(detail.get("type") or "unknown_error").strip()
-    error_code = str(detail.get("code") or "unknown_error").strip()
-    parts = [f"The {processor.value} processor failed"]
-
-    if status_code is not None:
-        parts.append(f"status {status_code}")
-
-    parts.extend([error_type, error_code, message])
-    return " | ".join(parts)
