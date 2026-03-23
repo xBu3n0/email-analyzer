@@ -6,6 +6,7 @@ import type { EmailRequestHistoryItem, QueueStatus } from "@/api";
 import { MonospaceContent } from "@/components/page/monospace-content";
 import { Button } from "@/components/ui/button";
 import { useClassificationPresentation } from "@/hooks/use-classification-presentation";
+import { useProductiveCategoryPresentation } from "@/hooks/use-productive-category-presentation";
 import { useI18n } from "@/i18n/use-i18n";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,8 @@ export function HistoryRequestCard({
 }: HistoryRequestCardProps) {
   const { formatDate, messages } = useI18n();
   const { resolveClassificationLabel } = useClassificationPresentation();
+  const { resolveProductiveCategoryLabel, resolveProductiveCategoryTone } =
+    useProductiveCategoryPresentation();
   const [hasCopiedSuggestedResponse, setHasCopiedSuggestedResponse] =
     useState(false);
   const headlineCandidates = [
@@ -148,7 +151,17 @@ export function HistoryRequestCard({
             {messages.history.gptClassification}
           </dt>
           <dd className="text-foreground">
-            {resolveClassificationLabel(item.gpt_prediction, item.category)}
+            {resolveClassificationLabel(item.gpt_prediction)}
+            {item.category ? (
+              <span
+                className={cn(
+                  "ml-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+                  resolveProductiveCategoryTone(item.category),
+                )}
+              >
+                {resolveProductiveCategoryLabel(item.category)}
+              </span>
+            ) : null}
           </dd>
         </div>
         <div className="space-y-1">
@@ -156,7 +169,17 @@ export function HistoryRequestCard({
             {messages.history.finalClassification}
           </dt>
           <dd className="text-foreground">
-            {resolveClassificationLabel(item.productive, item.category)}
+            {resolveClassificationLabel(item.productive)}
+            {item.category ? (
+              <span
+                className={cn(
+                  "ml-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+                  resolveProductiveCategoryTone(item.category),
+                )}
+              >
+                {resolveProductiveCategoryLabel(item.category)}
+              </span>
+            ) : null}
           </dd>
         </div>
       </dl>

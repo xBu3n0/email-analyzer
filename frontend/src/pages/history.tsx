@@ -32,7 +32,8 @@ type HistoryClassificationFilter = "productive" | "not_productive" | "unknown";
 export default function HistoryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { messages } = useI18n();
-  const { resolveProductiveCategoryLabel } = useProductiveCategoryPresentation();
+  const { resolveProductiveCategoryLabel, resolveProductiveCategoryTone } =
+    useProductiveCategoryPresentation();
   const currentPage = Math.max(Number(searchParams.get("page") || "1") || 1, 1);
   const [refreshToken, setRefreshToken] = useState(0);
   const [historyPage, setHistoryPage] =
@@ -316,7 +317,9 @@ export default function HistoryPage() {
                           <Button
                             key={category}
                             className={cn(
-                              "rounded-full px-4",
+                              "rounded-full border px-4 font-semibold",
+                              !isActive &&
+                                resolveProductiveCategoryTone(category),
                               isActive && "shadow-none",
                             )}
                             onClick={() => toggleCategory(category)}
@@ -352,7 +355,9 @@ export default function HistoryPage() {
                           <Button
                             key={category}
                             className={cn(
-                              "rounded-full px-4",
+                              "rounded-full border px-4 font-semibold",
+                              !isActive &&
+                                resolveProductiveCategoryTone(category),
                               isActive && "shadow-none",
                             )}
                             onClick={() => toggleCategory(category)}

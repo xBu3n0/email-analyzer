@@ -21,6 +21,7 @@ import { PanelSurface } from "@/components/page/panel-surface";
 import { SectionHeading } from "@/components/page/section-heading";
 import { Button } from "@/components/ui/button";
 import { useClassificationPresentation } from "@/hooks/use-classification-presentation";
+import { useProductiveCategoryPresentation } from "@/hooks/use-productive-category-presentation";
 import { useI18n } from "@/i18n/use-i18n";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +53,8 @@ export function AnalysisResultPanel({
 }: AnalysisResultPanelProps) {
   const { messages } = useI18n();
   const { resolveClassificationLabel } = useClassificationPresentation();
+  const { resolveProductiveCategoryLabel, resolveProductiveCategoryTone } =
+    useProductiveCategoryPresentation();
   const [hasCopiedSuggestedResponse, setHasCopiedSuggestedResponse] =
     useState(false);
 
@@ -205,10 +208,22 @@ export function AnalysisResultPanel({
               <p className="text-2xl font-semibold text-foreground sm:text-3xl">
                 {badgeLabels[resultIndex]}
               </p>
-              <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
-                {messages.analyzer.classification}:{" "}
-                {resolveClassificationLabel(result.productive, result.category)}
-              </p>
+              <div className="mx-auto mt-3 flex max-w-xl flex-wrap items-center justify-center gap-2 text-sm leading-7 text-muted-foreground">
+                <span>
+                  {messages.analyzer.classification}:{" "}
+                  {resolveClassificationLabel(result.productive)}
+                </span>
+                {result.category ? (
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold",
+                      resolveProductiveCategoryTone(result.category),
+                    )}
+                  >
+                    {resolveProductiveCategoryLabel(result.category)}
+                  </span>
+                ) : null}
+              </div>
             </div>
 
             <dl className="grid gap-x-6 gap-y-3 border-y border-border/50 py-4 text-sm lg:grid-cols-2">
@@ -227,8 +242,17 @@ export function AnalysisResultPanel({
                 <dd className="text-foreground">
                   {resolveClassificationLabel(
                     result.gpt_prediction,
-                    result.category,
                   )}
+                  {result.category ? (
+                    <span
+                      className={cn(
+                        "ml-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+                        resolveProductiveCategoryTone(result.category),
+                      )}
+                    >
+                      {resolveProductiveCategoryLabel(result.category)}
+                    </span>
+                  ) : null}
                 </dd>
               </div>
             </dl>
