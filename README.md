@@ -116,9 +116,9 @@ flowchart TD
     A["Frontend<br/>React + Vite"] -->|"POST /api/email-requests<br/>ou /api/email-requests/upload"| B["FastAPI Backend"]
     A -->|"WS /api/ws/request_id"| B
 
-    B -->|"persiste solicitacao (se persist_result=true)"| C[("PostgreSQL")]
-    B -->|"mantem estado temporario (se persist_result=false)"| M[("Memoria")]
-    B -->|"publica solicitacao"| D[("Kafka<br/>KAFKA_EMAIL_REQUEST_TOPIC")]
+    B -->|"persiste solicitação (se persist_result=true)"| C[("PostgreSQL")]
+    B -->|"mantém estado temporário (se persist_result=false)"| M[("Memória")]
+    B -->|"publica solicitação"| D[("Kafka<br/>KAFKA_EMAIL_REQUEST_TOPIC")]
 
     D --> E["Internal Email Processor"]
     D --> F["LLM Email Processor"]
