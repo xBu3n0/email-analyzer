@@ -141,6 +141,7 @@ def test_productive_category_accepts_supported_values(
         (NonProductiveCategory.CELEBRATION, "celebration"),
         (NonProductiveCategory.SOCIAL, "social"),
         (NonProductiveCategory.MARKETING, "marketing"),
+        (NonProductiveCategory.SPAM, "spam"),
     ],
 )
 def test_non_productive_category_accepts_supported_values(
@@ -168,6 +169,7 @@ def test_non_productive_category_rejects_unknown_values() -> None:
     [
         ("meeting", ProductiveCategory.MEETING),
         ("gratitude", NonProductiveCategory.GRATITUDE),
+        ("spam", NonProductiveCategory.SPAM),
     ],
 )
 def test_parse_email_category_resolves_both_groups(

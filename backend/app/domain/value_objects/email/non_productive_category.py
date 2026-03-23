@@ -7,3 +7,4 @@ class NonProductiveCategory(StrEnum):
     CELEBRATION = "celebration"
     SOCIAL = "social"
     MARKETING = "marketing"
+    SPAM = "spam"
