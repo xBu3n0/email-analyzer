@@ -2,6 +2,13 @@ import logging
 import time
 
 import torch
+from botocore.exceptions import (
+    ClientError,
+    ConnectionClosedError,
+    ConnectTimeoutError,
+    EndpointConnectionError,
+    ReadTimeoutError,
+)
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from app.model_store import download_model_artifacts
@@ -44,7 +51,15 @@ class InternalEmailClassifier:
         return prediction_id == self._productive_label_id
 
 
-def load_classifier(settings: InternalModelSettings) -> InternalEmailClassifier:
+class MockInternalEmailClassifier:
+    def predict(self, content: str) -> bool:
+        del content
+        return False
+
+
+def load_classifier(
+    settings: InternalModelSettings,
+) -> InternalEmailClassifier | MockInternalEmailClassifier:
     last_error: Exception | None = None
     for attempt in range(1, settings.load_max_attempts + 1):
         try:
@@ -75,6 +90,18 @@ def load_classifier(settings: InternalModelSettings) -> InternalEmailClassifier:
             if attempt < settings.load_max_attempts:
                 time.sleep(settings.load_retry_seconds)
 
+    if last_error is not None and should_use_mock_classifier(last_error):
+        logger.warning(
+            "S3 model store is unavailable. Falling back to the mock internal classifier.",
+            extra={
+                "bucket": settings.bucket,
+                "prefix": settings.prefix,
+                "endpoint": settings.minio_endpoint,
+            },
+            exc_info=last_error,
+        )
+        return MockInternalEmailClassifier()
+
     raise RuntimeError("Unable to load the internal model from MinIO.") from last_error
 
 
@@ -87,3 +114,36 @@ def resolve_productive_label_id(id2label: object) -> int:
             return int(raw_id)
 
     raise RuntimeError("The loaded model does not contain a 'productive' label.")
+
+
+def should_use_mock_classifier(exc: Exception) -> bool:
+    connectivity_errors = (
+        ConnectionClosedError,
+        ConnectTimeoutError,
+        EndpointConnectionError,
+        OSError,
+        ReadTimeoutError,
+        TimeoutError,
+    )
+    service_error_codes = {
+        "InternalError",
+        "RequestTimeout",
+        "RequestTimeoutException",
+        "ServiceUnavailable",
+        "SlowDown",
+    }
+
+    current: Exception | None = exc
+    while current is not None:
+        if isinstance(current, connectivity_errors):
+            return True
+
+        if isinstance(current, ClientError):
+            error = current.response.get("Error", {})
+            if error.get("Code") in service_error_codes:
+                return True
+
+        next_error = current.__cause__ or current.__context__
+        current = next_error if isinstance(next_error, Exception) else None
+
+    return False
