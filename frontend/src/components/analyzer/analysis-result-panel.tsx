@@ -278,11 +278,11 @@ export function AnalysisResultPanel({
                   <p className="app-title">
                     {messages.analyzer.receivedContent}
                   </p>
-                  <p className="app-description">
-                    {displayedContent
-                      ? messages.analyzer.receivedContentDescription
-                      : messages.analyzer.noInlineContentDescription}
-                  </p>
+                  {!displayedContent ? (
+                    <p className="app-description">
+                      {messages.analyzer.noInlineContentDescription}
+                    </p>
+                  ) : null}
                 </div>
                 {contentToShow ? (
                   <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground transition group-open:text-foreground">
