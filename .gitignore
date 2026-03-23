@@ -19,3 +19,6 @@ nginx/certs/*
 .git-old/
 
 AGENTS.md
+
+model/artifacts/.minio.sys/
+model/.venv/

@@ -75,16 +75,61 @@ services:
     ports:
       - "${AKHQ_PORT}:8080"
 
+  minio:
+    image: minio/minio
+    restart: on-failure
+    mem_limit: ${MINIO_MEMORY_LIMIT:-192m}
+    env_file:
+      - ./.env.docker
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    command:
+      [
+        "server",
+        "/data",
+        "--console-address",
+        ":9001"
+      ]
+    ports:
+      - "${MINIO_PORT:-9100}:9000"
+      - "${MINIO_CONSOLE_PORT:-9101}:9001"
+    volumes:
+      - minio_data_dev:/data
+
+  minio-seed:
+    image: minio/mc
+    restart: on-failure
+    env_file:
+      - ./.env.docker
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-models}
+    depends_on:
+      minio:
+        condition: service_started
+    volumes:
+      - ./model/artifacts:/seed:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - 'until mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"; do sleep 1; done; mc mb --ignore-existing local/$$MINIO_BUCKET; mc mirror --overwrite --watch /seed local/$$MINIO_BUCKET;'
+
   internal-email-processor:
     build:
       context: ./internal-email-processor
     restart: on-failure
-    mem_limit: ${INTERNAL_EMAIL_PROCESSOR_MEMORY_LIMIT:-128m}
+    mem_limit: ${INTERNAL_EMAIL_PROCESSOR_MEMORY_LIMIT:-1024m}
     env_file:
       - ./.env.docker
     depends_on:
       kafka:
         condition: service_healthy
+      minio:
+        condition: service_started
+      minio-seed:
+        condition: service_started
 
   llm-email-processor:
     build:
@@ -202,4 +247,5 @@ services:
 
 volumes:
   kafka_data_dev:
+  minio_data_dev:
   postgres_data_dev:
