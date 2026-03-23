@@ -17,7 +17,7 @@ export type ContactLinkLabel =
   | "phone"
   | "curriculum";
 
-export type ExploreLinkLabel = "apiDocs" | "akhq";
+export type ExploreLinkLabel = "repository" | "apiDocs" | "akhq";
 
 function readValue(value: string | undefined) {
   const trimmed = value?.trim();
@@ -67,6 +67,7 @@ function buildPrefixedUrl(prefix: string, path: string) {
 
 const email = readValue(import.meta.env.VITE_CONTACT_EMAIL);
 const phone = readValue(import.meta.env.VITE_CONTACT_PHONE);
+const repositoryUrl = readValue(import.meta.env.VITE_REPOSITORY_URL);
 
 export const publicWebsiteUrl = "https://mbueno.xyz/";
 
@@ -104,6 +105,12 @@ export const contactLinks = [
 ].filter((item) => item.href);
 
 export const exploreLinks = [
+  {
+    label: "repository" as ExploreLinkLabel,
+    href: repositoryUrl,
+    icon: Github,
+    external: true,
+  },
   {
     label: "apiDocs" as ExploreLinkLabel,
     href: buildPrefixedUrl("api", "/api/docs"),

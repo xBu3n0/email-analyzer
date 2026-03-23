@@ -24,6 +24,7 @@ const enMessages = {
     curriculum: "Curriculum",
   },
   explore: {
+    repository: "Repository",
     apiDocs: "API docs",
     akhq: "AKHQ",
   },
@@ -233,6 +234,7 @@ export const translations: Record<Locale, Messages> = {
       curriculum: "Currículo",
     },
     explore: {
+      repository: "Repositório",
       apiDocs: "Docs da API",
       akhq: "AKHQ",
     },
