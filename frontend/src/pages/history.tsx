@@ -4,7 +4,7 @@ import { ClipboardList, ScanSearch } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import {
-  type EmailRequestHistoryItem,
+  type EmailRequestHistoryFilters,
   deleteEmailRequestHistoryItem,
   EmailRequestHistoryPage,
   listEmailRequestHistory,
@@ -29,18 +29,6 @@ import { cn } from "@/lib/utils";
 const PAGE_SIZE = 6;
 type HistoryClassificationFilter = "productive" | "not_productive" | "unknown";
 
-function isProductiveCategory(
-  category: EmailCategory,
-): category is (typeof PRODUCTIVE_CATEGORIES)[number] {
-  return (PRODUCTIVE_CATEGORIES as readonly string[]).includes(category);
-}
-
-function isNonProductiveCategory(
-  category: EmailCategory,
-): category is (typeof NON_PRODUCTIVE_CATEGORIES)[number] {
-  return (NON_PRODUCTIVE_CATEGORIES as readonly string[]).includes(category);
-}
-
 export default function HistoryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { messages } = useI18n();
@@ -61,11 +49,24 @@ export default function HistoryPage() {
   );
   const loadHistoryPage = useCallback(
     (signal: AbortSignal) =>
-      listEmailRequestHistory(currentPage, PAGE_SIZE, {
-        fallbackMessage: messages.history.loadError,
-        signal,
-      }),
-    [currentPage, messages.history.loadError],
+      listEmailRequestHistory(
+        currentPage,
+        PAGE_SIZE,
+        {
+          classifications: selectedClassifications,
+          categories: selectedCategories,
+        } satisfies EmailRequestHistoryFilters,
+        {
+          fallbackMessage: messages.history.loadError,
+          signal,
+        },
+      ),
+    [
+      currentPage,
+      messages.history.loadError,
+      selectedCategories,
+      selectedClassifications,
+    ],
   );
   const { data, error, isLoading } = useAsyncData(
     loadHistoryPage,
@@ -89,7 +90,7 @@ export default function HistoryPage() {
   };
 
   async function handleDelete(requestId: string) {
-    if (!historyPage || deletingRequestId) {
+    if (!visiblePage || deletingRequestId) {
       return;
     }
 
@@ -101,23 +102,7 @@ export default function HistoryPage() {
         fallbackMessage: messages.history.deleteError,
       });
 
-      const nextItems = historyPage.items.filter(
-        (item) => item.request_id !== requestId,
-      );
-      const nextTotalItems = Math.max(historyPage.total_items - 1, 0);
-      const nextTotalPages =
-        nextTotalItems === 0
-          ? 0
-          : Math.ceil(nextTotalItems / historyPage.page_size);
-
-      setHistoryPage({
-        ...historyPage,
-        items: nextItems,
-        total_items: nextTotalItems,
-        total_pages: nextTotalPages,
-      });
-
-      if (nextItems.length === 0 && currentPage > 1) {
+      if (visiblePage.items.length === 1 && currentPage > 1) {
         goToPage(currentPage - 1);
       } else {
         setRefreshToken((current) => current + 1);
@@ -136,49 +121,30 @@ export default function HistoryPage() {
   const visiblePage = historyPage ?? data;
   const allItems = visiblePage?.items ?? [];
   const hasItems = Boolean(allItems.length);
+  const globalClassificationCounts =
+    visiblePage?.summary.classification_counts ?? {
+      productive: 0,
+      not_productive: 0,
+      unknown: 0,
+    };
+  const globalCategoryCounts = visiblePage?.summary.category_counts ?? {};
+  const totalSavedItems =
+    globalClassificationCounts.productive +
+    globalClassificationCounts.not_productive +
+    globalClassificationCounts.unknown;
+  const hasAnySavedItems = totalSavedItems > 0;
   const hasPreviousPage = currentPage > 1;
   const hasNextPage = Boolean(
     visiblePage && currentPage < visiblePage.total_pages,
   );
-  const classificationCounts: Record<HistoryClassificationFilter, number> = {
-    productive: 0,
-    not_productive: 0,
-    unknown: 0,
-  };
-  const categoryCounts = new Map<EmailCategory, number>();
-
-  for (const item of allItems) {
-    const classification = resolveHistoryClassification(item);
-    classificationCounts[classification] += 1;
-
-    if (item.category) {
-      categoryCounts.set(item.category, (categoryCounts.get(item.category) ?? 0) + 1);
-    }
-  }
-
-  const categorySummary = Array.from(categoryCounts.entries()).sort((left, right) => {
-    if (right[1] !== left[1]) {
-      return right[1] - left[1];
-    }
-
-    return left[0].localeCompare(right[0]);
-  });
-  const productiveCategorySummary = categorySummary.filter(([category]) =>
-    isProductiveCategory(category),
-  );
-  const nonProductiveCategorySummary = categorySummary.filter(([category]) =>
-    isNonProductiveCategory(category),
-  );
-  const filteredItems = allItems.filter((item) => {
-    const matchesClassification =
-      selectedClassifications.length === 0 ||
-      selectedClassifications.includes(resolveHistoryClassification(item));
-    const matchesCategory =
-      selectedCategories.length === 0 ||
-      (item.category !== null && selectedCategories.includes(item.category));
-
-    return matchesClassification && matchesCategory;
-  });
+  const productiveCategorySummary = PRODUCTIVE_CATEGORIES.map((category) => [
+    category,
+    globalCategoryCounts[category] ?? 0,
+  ] as const).filter(([, count]) => count > 0);
+  const nonProductiveCategorySummary = NON_PRODUCTIVE_CATEGORIES.map((category) => [
+    category,
+    globalCategoryCounts[category] ?? 0,
+  ] as const).filter(([, count]) => count > 0);
   const hasActiveFilters =
     selectedClassifications.length > 0 || selectedCategories.length > 0;
   const paginationLabel = visiblePage ? (
@@ -203,17 +169,17 @@ export default function HistoryPage() {
     {
       key: "productive" as const,
       label: messages.analyzer.productive,
-      count: classificationCounts.productive,
+      count: globalClassificationCounts.productive,
     },
     {
       key: "not_productive" as const,
       label: messages.analyzer.notProductive,
-      count: classificationCounts.not_productive,
+      count: globalClassificationCounts.not_productive,
     },
     {
       key: "unknown" as const,
       label: messages.analyzer.unknown,
-      count: classificationCounts.unknown,
+      count: globalClassificationCounts.unknown,
     },
   ];
 
@@ -223,6 +189,9 @@ export default function HistoryPage() {
         ? current.filter((item) => item !== filter)
         : [...current, filter],
     );
+    if (currentPage > 1) {
+      goToPage(1);
+    }
   }
 
   function toggleCategory(category: EmailCategory) {
@@ -231,11 +200,17 @@ export default function HistoryPage() {
         ? current.filter((item) => item !== category)
         : [...current, category],
     );
+    if (currentPage > 1) {
+      goToPage(1);
+    }
   }
 
   function clearFilters() {
     setSelectedClassifications([]);
     setSelectedCategories([]);
+    if (currentPage > 1) {
+      goToPage(1);
+    }
   }
 
   return (
@@ -261,7 +236,7 @@ export default function HistoryPage() {
         {messages.history.persistenceNotice}
       </div>
 
-      {visiblePage && hasItems ? (
+      {visiblePage && hasAnySavedItems ? (
         <section className="space-y-5 rounded-3xl border border-border/70 bg-background/55 p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div className="space-y-1">
@@ -274,8 +249,7 @@ export default function HistoryPage() {
             </div>
 
             <div className="text-sm text-muted-foreground">
-              {messages.history.filteredResults}: {filteredItems.length} /{" "}
-              {allItems.length}
+              {messages.history.filteredResults}: {visiblePage.total_items}
             </div>
           </div>
 
@@ -327,66 +301,78 @@ export default function HistoryPage() {
               ) : null}
             </div>
 
-            {categorySummary.length ? (
+            {productiveCategorySummary.length || nonProductiveCategorySummary.length ? (
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="space-y-3">
                   <p className="app-label text-left text-xs">
                     {messages.history.productiveCategories}
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    {productiveCategorySummary.map(([category, count]) => {
-                      const isActive = selectedCategories.includes(category);
+                  {productiveCategorySummary.length ? (
+                    <div className="flex flex-wrap gap-2">
+                      {productiveCategorySummary.map(([category, count]) => {
+                        const isActive = selectedCategories.includes(category);
 
-                      return (
-                        <Button
-                          key={category}
-                          className={cn(
-                            "rounded-full px-4",
-                            isActive && "shadow-none",
-                          )}
-                          onClick={() => toggleCategory(category)}
-                          size="sm"
-                          type="button"
-                          variant={isActive ? "default" : "outline"}
-                        >
-                          {resolveProductiveCategoryLabel(category)}
-                          <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs text-current dark:bg-white/10">
-                            {count}
-                          </span>
-                        </Button>
-                      );
-                    })}
-                  </div>
+                        return (
+                          <Button
+                            key={category}
+                            className={cn(
+                              "rounded-full px-4",
+                              isActive && "shadow-none",
+                            )}
+                            onClick={() => toggleCategory(category)}
+                            size="sm"
+                            type="button"
+                            variant={isActive ? "default" : "outline"}
+                          >
+                            {resolveProductiveCategoryLabel(category)}
+                            <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs text-current dark:bg-white/10">
+                              {count}
+                            </span>
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {messages.history.noProductiveCategories}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-3">
                   <p className="app-label text-left text-xs">
                     {messages.history.nonProductiveCategories}
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    {nonProductiveCategorySummary.map(([category, count]) => {
-                      const isActive = selectedCategories.includes(category);
+                  {nonProductiveCategorySummary.length ? (
+                    <div className="flex flex-wrap gap-2">
+                      {nonProductiveCategorySummary.map(([category, count]) => {
+                        const isActive = selectedCategories.includes(category);
 
-                      return (
-                        <Button
-                          key={category}
-                          className={cn(
-                            "rounded-full px-4",
-                            isActive && "shadow-none",
-                          )}
-                          onClick={() => toggleCategory(category)}
-                          size="sm"
-                          type="button"
-                          variant={isActive ? "default" : "outline"}
-                        >
-                          {resolveProductiveCategoryLabel(category)}
-                          <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs text-current dark:bg-white/10">
-                            {count}
-                          </span>
-                        </Button>
-                      );
-                    })}
-                  </div>
+                        return (
+                          <Button
+                            key={category}
+                            className={cn(
+                              "rounded-full px-4",
+                              isActive && "shadow-none",
+                            )}
+                            onClick={() => toggleCategory(category)}
+                            size="sm"
+                            type="button"
+                            variant={isActive ? "default" : "outline"}
+                          >
+                            {resolveProductiveCategoryLabel(category)}
+                            <span className="rounded-full bg-black/10 px-2 py-0.5 text-xs text-current dark:bg-white/10">
+                              {count}
+                            </span>
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      {messages.history.noNonProductiveCategories}
+                    </p>
+                  )}
                 </div>
               </div>
             ) : (
@@ -410,7 +396,7 @@ export default function HistoryPage() {
 
           <div className="space-y-4">
             <AnimatePresence initial={false} mode="popLayout">
-              {filteredItems.map((item) => (
+              {allItems.map((item) => (
                 <HistoryRequestCard
                   key={item.request_id}
                   isDeleting={deletingRequestId === item.request_id}
@@ -425,14 +411,14 @@ export default function HistoryPage() {
         </>
       ) : null}
 
-      {visiblePage && hasItems && filteredItems.length === 0 && !isLoading ? (
+      {visiblePage && !hasItems && hasAnySavedItems && !isLoading ? (
         <EmptyStatePanel
           description={messages.history.emptyFilteredDescription}
           title={messages.history.emptyFiltered}
         />
       ) : null}
 
-      {visiblePage && !hasItems && !isLoading ? (
+      {visiblePage && !hasAnySavedItems && !isLoading ? (
         <EmptyStatePanel
           description={
             <Link
@@ -447,18 +433,4 @@ export default function HistoryPage() {
       ) : null}
     </PageTemplate>
   );
-}
-
-function resolveHistoryClassification(
-  item: EmailRequestHistoryItem,
-): HistoryClassificationFilter {
-  if (item.productive === true) {
-    return "productive";
-  }
-
-  if (item.productive === false) {
-    return "not_productive";
-  }
-
-  return "unknown";
 }

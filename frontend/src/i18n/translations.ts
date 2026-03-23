@@ -119,6 +119,10 @@ const enMessages = {
     categoryFilters: "Categories",
     productiveCategories: "Productive categories",
     nonProductiveCategories: "Not productive categories",
+    noProductiveCategories:
+      'There are no "Productive" categories on the current page.',
+    noNonProductiveCategories:
+      'There are no "Not productive" categories on the current page.',
     clearFilters: "Clear filters",
     filteredResults: "Visible results",
     noCategorySummary: "No categories are available for the current page.",
@@ -334,6 +338,10 @@ export const translations: Record<Locale, Messages> = {
       categoryFilters: "Categorias",
       productiveCategories: "Categorias produtivas",
       nonProductiveCategories: "Categorias não produtivas",
+      noProductiveCategories:
+        'Não existe nenhuma categoria "Produtiva" na página atual.',
+      noNonProductiveCategories:
+        'Não existe nenhuma categoria "Não produtiva" na página atual.',
       clearFilters: "Limpar filtros",
       filteredResults: "Resultados visíveis",
       noCategorySummary:

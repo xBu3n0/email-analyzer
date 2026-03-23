@@ -77,6 +77,18 @@ export interface EmailRequestHistoryPage {
   page_size: number;
   total_items: number;
   total_pages: number;
+  summary: {
+    classification_counts: Record<
+      "productive" | "not_productive" | "unknown",
+      number
+    >;
+    category_counts: Record<string, number>;
+  };
+}
+
+export interface EmailRequestHistoryFilters {
+  classifications?: Array<"productive" | "not_productive" | "unknown">;
+  categories?: EmailCategory[];
 }
 
 export type AnalysisStreamPhase =
@@ -331,12 +343,20 @@ export async function queueEmailDocument(
 export async function listEmailRequestHistory(
   page: number,
   pageSize: number,
+  filters?: EmailRequestHistoryFilters,
   options?: RequestOptions,
 ): Promise<EmailRequestHistoryPage> {
-  const searchParams = new URLSearchParams({
-    page: String(page),
-    page_size: String(pageSize),
-  });
+  const searchParams = new URLSearchParams();
+  searchParams.set("page", String(page));
+  searchParams.set("page_size", String(pageSize));
+
+  for (const classification of filters?.classifications ?? []) {
+    searchParams.append("classifications", classification);
+  }
+
+  for (const category of filters?.categories ?? []) {
+    searchParams.append("categories", category);
+  }
 
   return requestJson<EmailRequestHistoryPage>(
     `${API_PATHS.emailRequestHistory}?${searchParams.toString()}`,
