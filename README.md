@@ -2,7 +2,7 @@
 
 Aplicação full stack para análise de produtividade de e-mails, com frontend React, backend FastAPI, persistência em PostgreSQL, orquestração assíncrona via Kafka e visualização do histórico de análises.
 
-O projeto já implementa o fluxo principal de envio, processamento, streaming do resultado em tempo real e histórico paginado. O serviço heurístico continua simples e serve como apoio de classificação baseada em regras.
+O projeto já implementa o fluxo principal de envio, processamento, streaming do resultado em tempo real e histórico paginado. O processor interno agora consome um modelo BERT exportado e servido pelo MinIO, enquanto o worker LLM continua produzindo a análise enriquecida.
 
 Para um resumo operacional curto voltado a agentes e contribuidores, consulte `AGENTS.md`.
 
@@ -56,7 +56,7 @@ Esta seção apresenta o escopo do projeto e os diretórios principais da soluç
 | `frontend/` | SPA em React + Vite com Tailwind, roteamento baseado em arquivos, i18n, tema claro/escuro e histórico |
 | `internal-email-processor/` | Worker Kafka reservado ao processor interno de classificação de e-mails |
 | `llm-email-processor/` | Worker Kafka que usa uma API OpenAI-compatible para gerar classificação, categoria, título curto, resumo e resposta sugerida |
-| `model/` | Workspace offline para análise, estudo, treinamento e testes dos modelos candidatos ao `internal-email-processor`. Não participa do fluxo principal — é usado para desenvolvimento e avaliação local de modelos antes de integrá-los ao processor interno. |
+| `model/` | Workspace offline para análise, estudo, treinamento e testes dos modelos candidatos ao `internal-email-processor`. Não participa do fluxo principal de análise, mas seus artefatos exportados podem ser expostos via MinIO para download e integração posterior. |
 | `nginx/` | Configuração de acesso da stack Docker |
 | `scripts/` | Utilitários para gerar ambiente e subir a stack |
 
@@ -66,7 +66,7 @@ Esta seção apresenta o escopo do projeto e os diretórios principais da soluç
 
 ### O que o projeto entrega
 
-O foco do projeto é permitir que um usuário envie um e-mail ou documento, acompanhe o processamento em tempo real e receba uma classificação com resumo e resposta sugerida gerados por dois providers independentes: o processor interno (heurística) e o processor LLM.
+O foco do projeto é permitir que um usuário envie um e-mail ou documento, acompanhe o processamento em tempo real e receba uma classificação com resumo e resposta sugerida gerados por dois providers independentes: o processor interno baseado em modelo e o processor LLM.
 
 ## Ambiente publicado para teste
 
@@ -165,7 +165,7 @@ Esta seção consolida o estágio atual do produto em termos de entrega e limita
 | Área | Funcionalidades |
 | --- | --- |
 | Submissão | texto bruto; arquivo `.txt` ou `.pdf`; normalização e extração de conteúdo no backend antes da fila |
-| Processamento | processamento assíncrono com Kafka; dois providers independentes (heurística interna + LLM) |
+| Processamento | processamento assíncrono com Kafka; dois providers independentes (modelo interno via MinIO + LLM) |
 | Resultado | classificação de produtividade com categoria; título curto, resumo e resposta sugerida; streaming via WebSocket |
 | Histórico | persistência opcional em PostgreSQL; visualização paginada; filtros e contadores por classificação/categoria; exclusão de análises persistidas |
 | UX | tema claro/escuro persistido; internacionalização `en` e `pt-BR`; link de contato por WhatsApp |
@@ -174,9 +174,9 @@ Esta seção consolida o estágio atual do produto em termos de entrega e limita
 
 | Área | Limitação |
 | --- | --- |
-| Processor interno | implementado com heurística simples (palavras-chave e tamanho); representa o slot do processor interno, não a solução final de modelagem |
+| Processor interno | carrega um modelo BERT exportado via MinIO e executa inferência local para decidir entre `productive` e `non_productive` |
 | Processor LLM | depende de um endpoint OpenAI-compatible configurado por variável de ambiente |
-| Workspace de modelos | a pasta `model/` não participa do fluxo principal; é usada apenas para desenvolvimento e avaliação local de modelos |
+| Workspace de modelos | a pasta `model/` não participa do fluxo principal de análise; ela é usada para desenvolvimento e avaliação local de modelos e seus artefatos exportados podem ser servidos pelo MinIO |
 
 ### Leitura do estado atual
 
@@ -315,10 +315,10 @@ Serviço reservado ao processor interno.
 | --- | --- |
 | Tipo | Serviço reservado ao processor interno |
 | Uso atual | Consome mensagens do tópico de solicitações |
-| Implementação atual | Aplica uma heurística simples baseada em palavras-chave e tamanho do conteúdo |
-| Saída atual | Publica apenas a classificação interna (`internal_prediction`) |
+| Implementação atual | Baixa do MinIO o modelo exportado em `model/artifacts`, carrega um `BertForSequenceClassification` e executa inferência local |
+| Saída atual | Publica a classificação interna (`internal_prediction`) ou um erro estruturado se a inferência falhar |
 
-Esse serviço não deve ser interpretado como a solução final de modelagem.
+O modelo atualmente carregado é o artefato exportado em `model/artifacts/bertimbau_email_productivity/final_model`.
 
 ### `llm-email-processor`
 
@@ -403,6 +403,8 @@ Forçar recriação a partir do template:
 | Backend | `APP_NAME`, `API_PREFIX`, `BACKEND_HOST`, `BACKEND_PORT`, `DATABASE_URL`, `MAX_TEXT_LENGTH`, `CORS_ORIGINS`, `CORS_ORIGIN_REGEX` |
 | Kafka | `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_EMAIL_REQUEST_TOPIC`, `KAFKA_INTERNAL_RESULT_TOPIC`, `KAFKA_GPT_RESULT_TOPIC` e consumer groups |
 | Worker LLM | `LLM_PROCESSOR_OPENAI_BASE_URL`, `LLM_PROCESSOR_OPENAI_API_KEY`, `LLM_PROCESSOR_OPENAI_MODEL` |
+| MinIO | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `MINIO_BUCKET`, `MINIO_PORT`, `MINIO_CONSOLE_PORT` |
+| Modelo interno | `INTERNAL_PROCESSOR_MODEL_MINIO_ENDPOINT`, `INTERNAL_PROCESSOR_MODEL_BUCKET`, `INTERNAL_PROCESSOR_MODEL_PREFIX`, `INTERNAL_PROCESSOR_MODEL_CACHE_DIR`, `INTERNAL_PROCESSOR_MODEL_MAX_LENGTH` |
 | Frontend | `VITE_API_BASE_URL`, `VITE_ANALYSIS_WS_URL_TEMPLATE`, `VITE_GITHUB_URL`, `VITE_LINKEDIN_URL`, `VITE_CONTACT_EMAIL`, `VITE_CONTACT_PHONE` |
 
 Observações:
@@ -410,6 +412,8 @@ Observações:
 - `VITE_CONTACT_PHONE` é usado pelo frontend para montar o link público de WhatsApp
 - `LLM_PROCESSOR_OPENAI_MODEL` é opcional. Se omitido, o worker seleciona automaticamente o primeiro modelo disponível no endpoint configurado. Para garantir consistência de resultados em produção, defina esse valor explicitamente.
 - `MAX_TEXT_LENGTH` controla o limite de caracteres aceito após extração do conteúdo. Consulte `.env.local.example` para o valor padrão.
+- O serviço `minio-seed` espelha `model/artifacts/` para o bucket configurado em `MINIO_BUCKET`. Com o valor padrão `models`, o arquivo `model/artifacts/bertimbau_email_productivity/final_model/model.safetensors` fica disponível como `models/bertimbau_email_productivity/final_model/model.safetensors`.
+- O `internal-email-processor` usa `MINIO_ROOT_USER` e `MINIO_ROOT_PASSWORD` para autenticar no MinIO e baixar o prefixo configurado em `INTERNAL_PROCESSOR_MODEL_BUCKET` e `INTERNAL_PROCESSOR_MODEL_PREFIX` antes de começar a consumir Kafka.
 
 ### Como preparar o ambiente
 
@@ -467,8 +471,8 @@ Esta seção mostra os compose files disponíveis e o perfil de uso de cada um.
 
 | Arquivo | Uso | Serviços | Características |
 | --- | --- | --- | --- |
-| `compose.dev.yml` | Stack de desenvolvimento com hot reload | `postgres`, `kafka`, `akhq`, `internal-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | recomendado para desenvolvimento local |
-| `compose.yml` | Stack estilo produção | `postgres`, `kafka`, `akhq`, `internal-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | útil para validar o ambiente mais próximo do deploy |
+| `compose.dev.yml` | Stack de desenvolvimento com hot reload | `postgres`, `kafka`, `akhq`, `minio`, `minio-seed`, `internal-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | recomendado para desenvolvimento local |
+| `compose.yml` | Stack estilo produção | `postgres`, `kafka`, `akhq`, `minio`, `minio-seed`, `internal-email-processor`, `llm-email-processor`, `backend`, `frontend`, `nginx` | útil para validar o ambiente mais próximo do deploy |
 
 Os compose files também aplicam limites de memória por container via `.env.docker`. As configurações de exemplo foram usadas para rodar a stack em uma instância Amazon EC2 na AWS com 2 GB de RAM.
 
@@ -479,7 +483,8 @@ Os compose files também aplicam limites de memória por container via `.env.doc
 | `KAFKA_HEAP_OPTS` | `-Xms192m -Xmx256m` |
 | `AKHQ_MEMORY_LIMIT` | `320m` |
 | `AKHQ_JAVA_TOOL_OPTIONS` | `-Xms128m -Xmx256m` |
-| `INTERNAL_EMAIL_PROCESSOR_MEMORY_LIMIT` | `128m` |
+| `MINIO_MEMORY_LIMIT` | `192m` |
+| `INTERNAL_EMAIL_PROCESSOR_MEMORY_LIMIT` | `1024m` |
 | `LLM_EMAIL_PROCESSOR_MEMORY_LIMIT` | `128m` |
 | `BACKEND_MEMORY_LIMIT` | `192m` |
 | `FRONTEND_MEMORY_LIMIT` | `192m` |
@@ -501,6 +506,10 @@ Esta seção resume como os serviços ficam acessíveis quando a aplicação rod
 | API | `https://api.<host>` acessa o backend |
 | Caminho API | `https://web.<host>/api/*` também pode ser usado para acessar o backend |
 | AKHQ | `https://akhq.<host>` |
+| MinIO S3 API | `http://localhost:9100` por padrão, com as credenciais definidas em `.env.docker` |
+| MinIO Console | `http://localhost:9101` por padrão |
+
+Os compose files usam um volume próprio para o MinIO e o serviço `minio-seed` para espelhar `./model/artifacts` para o bucket configurado. Isso evita problemas com nomes de bucket inválidos e mantém os artefatos exportados acessíveis via S3.
 
 Gerar certificado local:
 

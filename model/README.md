@@ -1,84 +1,69 @@
 # Model Workspace
 
-Workspace offline para análise, estudo, treinamento e avaliação dos modelos que poderão ser utilizados no `internal-email-processor`.
+Workspace offline dedicado a analise do problema e ao treinamento de modelos para classificacao de emails em `produtivo` e `nao produtivo`.
 
-## Sumário
+## Objetivo
 
-- [Serviço](#serviço)
-  - [O que este workspace entrega](#o-que-este-workspace-entrega)
-- [Relação com o restante do projeto](#relação-com-o-restante-do-projeto)
-  - [Quando este workspace entra no fluxo](#quando-este-workspace-entra-no-fluxo)
-- [Estrutura](#estrutura)
-  - [Resultado esperado](#resultado-esperado)
-- [Direção de uso](#direção-de-uso)
+Esta pasta existe para apoiar a definicao da melhor abordagem de classificacao para o dominio de emails internos.
 
-## Serviço
+O foco atual e:
 
-Esta seção resume o papel da pasta `model/` no repositório.
+- entender o problema de classificacao;
+- explorar os dados disponiveis;
+- treinar e comparar modelos;
+- avaliar resultados antes de promover qualquer abordagem para uso operacional.
 
-| Item | Descrição |
-| --- | --- |
-| Área | Workspace offline de modelos |
-| Objetivo | Estudar, treinar, comparar e validar abordagens para classificação |
-| Papel no runtime | Não participa do fluxo online atual |
-| Integração futura | Pode abastecer o `internal-email-processor` com modelo e artefatos selecionados |
+## Papel no projeto
 
-### O que este workspace entrega
+O workspace `model/` nao participa diretamente do runtime da aplicacao. Ele funciona como area de estudo, experimentacao, treinamento e validacao dos modelos que poderao ser utilizados futuramente pelo `internal-email-processor`.
 
-O resultado esperado desta pasta não é uma API. O objetivo é gerar entendimento do problema, benchmark entre abordagens e artefatos que possam ser incorporados ao processor interno.
+Quando a stack Docker e iniciada com MinIO, o diretorio `artifacts/` tambem passa a ser espelhado para um bucket S3 valido para facilitar download e integracao dos modelos exportados.
 
-## Relação com o restante do projeto
+Em termos praticos:
 
-Esta seção explica como o workspace de modelos se conecta ao restante da solução.
+- `model/` e o ambiente onde o problema e analisado e os modelos sao treinados;
+- `internal-email-processor` e o servico que podera consumir o modelo escolhido no fluxo real.
 
-| Área | Papel |
-| --- | --- |
-| `model/` | ambiente offline de estudo, experimentação, treinamento e avaliação |
-| `internal-email-processor/` | serviço operacional que consome mensagens e aplica a classificação no fluxo da aplicação |
+## Estado atual
 
-Em termos práticos:
+Os experimentos desta pasta servem para descobrir quais abordagens conseguem separar corretamente emails produtivos e nao produtivos com qualidade suficiente para uso posterior.
 
-| Área | Papel prático |
-| --- | --- |
-| `model/` | É onde os modelos são estudados e escolhidos |
-| `internal-email-processor/` | É onde o modelo selecionado poderá ser aplicado no pipeline real |
+O notebook `notebooks/autoencoder.ipynb` foi usado para avaliar uma abordagem one-class com autoencoder a partir dos exemplos positivos. Esse experimento ajudou na analise inicial do problema, mas nao atingiu uma acuracia aceitavel para uso.
 
-### Quando este workspace entra no fluxo
+O notebook `notebooks/email_detection.ipynb` foi usado para comparar modelos classicos de classificacao binaria entre emails produtivos e nao produtivos. Apesar de organizar bem a etapa de comparacao entre abordagens, os resultados tambem nao chegaram a uma acuracia aceitavel para uso.
 
-O workspace passa a influenciar o produto quando um modelo, pipeline ou artefato aqui validado é promovido para uso dentro do processor interno.
+O notebook `notebooks/03_bert_finetuning.ipynb` foi criado para fine-tuning de um BERT em portugues voltado ao mesmo problema. Entre os experimentos realizados ate o momento, essa foi a abordagem com melhor acuracia e, por isso, o BERT foi selecionado como modelo atual de referencia, mesmo com um custo computacional maior de treino e inferencia.
+
+Esses resultados precisam ser analisados levando em conta a base utilizada no estudo. O conjunto disponivel foi relativamente pequeno e nao existe, no momento, uma base especifica e consolidada para o problema de classificacao de produtividade de emails com exemplos positivos e negativos representativos do dominio.
 
 ## Estrutura
 
-Esta seção resume a organização prevista para o workspace.
-
 | Caminho | Finalidade |
 | --- | --- |
-| `src/` | código de preparação, treino, avaliação e exportação de modelos |
-| `requirements.txt` | dependências locais do ambiente de estudo |
-| `datasets/` | bases locais de treino, validação e teste |
-| `artifacts/` | modelos exportados, vocabulários, serializações e outros artefatos gerados |
-| `notebooks/` | exploração, análise de dados e experimentos |
+| `src/` | codigo de preparacao, treino, avaliacao e exportacao de modelos |
+| `requirements.txt` | dependencias locais do ambiente de estudo |
+| `datasets/` | bases locais de treino, validacao e teste |
+| `artifacts/` | modelos treinados e exportados, serializacoes e demais artefatos para consulta posterior |
+| `notebooks/` | exploracao, analise e experimentos, incluindo o autoencoder one-class, o notebook de classificacao binaria `email_detection.ipynb` e o fine-tuning do BERT em portugues em `03_bert_finetuning.ipynb` |
 
-### Resultado esperado
+Todos os modelos treinados devem ficar disponiveis em `artifacts/` para visualizacao e consulta posterior.
+
+Com a configuracao padrao do Docker Compose, o servico `minio-seed` espelha `artifacts/` para o bucket `models`. Assim, um arquivo salvo em `artifacts/bertimbau_email_productivity/final_model/model.safetensors` pode ser acessado em `models/bertimbau_email_productivity/final_model/model.safetensors`.
+
+## Resultado esperado
 
 Espera-se que esta pasta produza:
 
-| Resultado esperado | Descrição |
-| --- | --- |
-| Entendimento do problema | Melhor compreensão do problema de classificação |
-| Benchmark | Comparação entre alternativas clássicas |
-| Pipeline | Definição de features e pré-processamento |
-| Seleção | Escolha do modelo com melhor custo-benefício |
-| Artefatos | Geração dos arquivos necessários para integração posterior |
+- melhor entendimento do problema de classificacao;
+- comparacao entre abordagens candidatas;
+- definicao de pipeline de preprocessamento e features;
+- selecao do modelo mais adequado para classificar emails em produtivos e nao produtivos;
+- artefatos necessarios para integracao futura.
 
-## Direção de uso
+## Direcao de uso
 
-Esta seção descreve como o workspace deve ser usado na evolução do projeto.
+Quando uma abordagem atingir qualidade suficiente, ela podera ser promovida para uso no `internal-email-processor` junto com:
 
-Quando um modelo estiver maduro o suficiente, ele pode ser incorporado ao `internal-email-processor` junto com:
-
-| Item | Finalidade |
-| --- | --- |
-| Pipeline de pré-processamento compatível | Garantir consistência entre treino e uso operacional |
-| Artefatos serializados necessários | Disponibilizar o modelo e seus recursos auxiliares |
-| Critérios de versionamento e atualização | Permitir evolução controlada do modelo |
+- pipeline de preprocessamento compativel com o treino;
+- artefatos serializados necessarios;
+- criterios de versionamento e atualizacao.
