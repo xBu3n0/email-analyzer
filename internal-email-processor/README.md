@@ -44,7 +44,7 @@ Esta seção mostra como o processor interno participa do pipeline.
 | --- | --- |
 | 1 | Consome uma solicitação do tópico `KAFKA_EMAIL_REQUEST_TOPIC` |
 | 2 | Antes de consumir Kafka, baixa do MinIO o prefixo configurado do modelo exportado |
-| 3 | Se o S3/MinIO estiver indisponível após as tentativas configuradas, carrega um classificador mock |
+| 3 | Se o S3/MinIO estiver indisponível após as tentativas configuradas, ou se o bundle do modelo estiver ausente/incompleto, carrega um classificador mock |
 | 4 | Lê `request_id` e `content` do payload |
 | 5 | Tokeniza o texto, executa inferência com `BertForSequenceClassification` e converte o rótulo `productive` em boolean, ou usa o mock para retornar `false` |
 | 6 | Publica o resultado em `KAFKA_INTERNAL_RESULT_TOPIC` |
@@ -58,7 +58,7 @@ Por padrão, o worker espera encontrar no MinIO:
 
 Esse prefixo deve conter pelo menos `config.json`, `tokenizer.json`, `tokenizer_config.json` e `model.safetensors`. O worker baixa esse conjunto para um diretório de cache local e só começa a consumir Kafka depois que o modelo é carregado com sucesso.
 
-Se o endpoint S3/MinIO estiver indisponível depois de `INTERNAL_PROCESSOR_MODEL_LOAD_MAX_ATTEMPTS`, o serviço entra em fallback e passa a usar um classificador mock que sempre equivale a `{ "productive": false }`, publicado no contrato atual como `"prediction": false`.
+Se o endpoint S3/MinIO estiver indisponível depois de `INTERNAL_PROCESSOR_MODEL_LOAD_MAX_ATTEMPTS`, ou se o prefixo baixado não contiver os arquivos mínimos do modelo exportado, o serviço entra em fallback e passa a usar um classificador mock que sempre equivale a `{ "productive": false }`, publicado no contrato atual como `"prediction": false`.
 
 ## Contrato de entrada e saída
 

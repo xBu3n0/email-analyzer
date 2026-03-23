@@ -87,12 +87,20 @@ def load_classifier(
                 },
                 exc_info=exc,
             )
+            if should_stop_retrying_model_load(exc):
+                break
+
             if attempt < settings.load_max_attempts:
                 time.sleep(settings.load_retry_seconds)
 
     if last_error is not None and should_use_mock_classifier(last_error):
+        fallback_reason = (
+            "Model artifacts are missing or incomplete. Falling back to the mock internal classifier."
+            if should_stop_retrying_model_load(last_error)
+            else "S3 model store is unavailable. Falling back to the mock internal classifier."
+        )
         logger.warning(
-            "S3 model store is unavailable. Falling back to the mock internal classifier.",
+            fallback_reason,
             extra={
                 "bucket": settings.bucket,
                 "prefix": settings.prefix,
@@ -117,11 +125,35 @@ def resolve_productive_label_id(id2label: object) -> int:
 
 
 def should_use_mock_classifier(exc: Exception) -> bool:
+    return is_transient_model_store_error(exc) or should_stop_retrying_model_load(exc)
+
+
+def should_stop_retrying_model_load(exc: Exception) -> bool:
+    missing_model_markers = (
+        "No model artifacts were found in MinIO",
+        "no file named model.safetensors",
+        "no file named pytorch_model.bin",
+        "no file named config.json",
+        "does not appear to have a file named",
+        "Can't load tokenizer for",
+    )
+
+    for current in iter_error_chain(exc):
+        if isinstance(current, FileNotFoundError):
+            return True
+
+        message = str(current).strip().lower()
+        if any(marker.lower() in message for marker in missing_model_markers):
+            return True
+
+    return False
+
+
+def is_transient_model_store_error(exc: Exception) -> bool:
     connectivity_errors = (
         ConnectionClosedError,
         ConnectTimeoutError,
         EndpointConnectionError,
-        OSError,
         ReadTimeoutError,
         TimeoutError,
     )
@@ -133,8 +165,7 @@ def should_use_mock_classifier(exc: Exception) -> bool:
         "SlowDown",
     }
 
-    current: Exception | None = exc
-    while current is not None:
+    for current in iter_error_chain(exc):
         if isinstance(current, connectivity_errors):
             return True
 
@@ -143,7 +174,14 @@ def should_use_mock_classifier(exc: Exception) -> bool:
             if error.get("Code") in service_error_codes:
                 return True
 
+    return False
+
+
+def iter_error_chain(exc: Exception):
+    current: Exception | None = exc
+    seen_errors: set[int] = set()
+    while current is not None and id(current) not in seen_errors:
+        yield current
+        seen_errors.add(id(current))
         next_error = current.__cause__ or current.__context__
         current = next_error if isinstance(next_error, Exception) else None
-
-    return False
