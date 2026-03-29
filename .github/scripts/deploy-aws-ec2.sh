@@ -12,7 +12,7 @@ if [[ -z "${AWS_EC2_USER:-}" ]]; then
   exit 1
 fi
 
-TMP_DIR="${RUNNER_TEMP:-/tmp}/desafio-autou-deploy"
+TMP_DIR="${RUNNER_TEMP:-/tmp}/email-analyzer-deploy"
 SSH_KEY_PATH="$TMP_DIR/aws-ec2"
 ENV_FILE_PATH="$TMP_DIR/app.env.docker"
 KNOWN_HOSTS_PATH="$TMP_DIR/known_hosts"
@@ -41,7 +41,7 @@ SSH_OPTIONS=(
 )
 
 scp "${SSH_OPTIONS[@]}" "$ENV_FILE_PATH" \
-  "$AWS_EC2_USER@$AWS_EC2_HOST:/tmp/desafio-autou.env.docker"
+  "$AWS_EC2_USER@$AWS_EC2_HOST:/tmp/email-analyzer.env.docker"
 
 ssh "${SSH_OPTIONS[@]}" "$AWS_EC2_USER@$AWS_EC2_HOST" \
   "APP_DIR='$APP_DIR' DEPLOY_DNS='$AWS_EC2_HOST' AWS_EC2_HOST='$AWS_EC2_HOST' bash -s" <<'EOF'
@@ -56,13 +56,13 @@ if [[ ! -d "$APP_DIR" ]]; then
 fi
 
 cleanup() {
-  rm -f "$ENV_FILE" /tmp/desafio-autou.env.docker
+  rm -f "$ENV_FILE" /tmp/email-analyzer.env.docker
 }
 
 trap cleanup EXIT
 
 cd "$APP_DIR"
-cp /tmp/desafio-autou.env.docker "$ENV_FILE"
+cp /tmp/email-analyzer.env.docker "$ENV_FILE"
 git pull --ff-only
 chmod +x scripts/*.sh
 ./scripts/run-container.sh prod restart

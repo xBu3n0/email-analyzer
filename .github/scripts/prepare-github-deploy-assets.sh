@@ -12,7 +12,7 @@ if [[ -z "${APP_ENV_DOCKER:-}" ]]; then
   exit 1
 fi
 
-TMP_DIR="${RUNNER_TEMP:-/tmp}/desafio-autou-deploy"
+TMP_DIR="${RUNNER_TEMP:-/tmp}/email-analyzer-deploy"
 SSH_KEY_PATH="$TMP_DIR/aws-ec2"
 ENV_FILE_PATH="$TMP_DIR/app.env.docker"
 
